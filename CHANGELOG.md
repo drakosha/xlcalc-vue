@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.52.0 (2026-11-24)
 
 - Built over xlcalc 0.90.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.90.0.
 - The local grid displays built-in and custom table and PivotTable styles, patterned fills, worksheet default column widths and xlcalc's Normal-font geometry. `insertTable(style)` and `setTableStyle(style)` let a host apply table styles.
