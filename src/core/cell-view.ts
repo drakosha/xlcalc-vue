@@ -4,6 +4,7 @@ import { cellAddress, rectContains } from 'xlcalc/a1'
 import type { BorderLine, CellStyle, Icon } from 'xlcalc/contract'
 import { cellRect } from '../rect'
 import { alignCss, borderCss, borderWidth, decorationCss, fillText, fontCss, horizontalOf, overflows, setSide, verticalOf, wrapsOf, type CssLine, type Horizontal } from './cell-style'
+import { patternLayers } from './fill-pattern'
 import { barLayers, type Layer } from './conditional'
 import { rotatedBox, rotationOf, textFont, type RotatedBox } from './rotation'
 import { richRuns, type RichRun } from './rich-text'
@@ -375,7 +376,7 @@ export function useCellView(
     css.backgroundImage = list.map((l) => l.img).join(', ')
     css.backgroundSize = list.map((l) => l.size).join(', ')
     css.backgroundPosition = list.map((l) => l.pos).join(', ')
-    css.backgroundRepeat = 'no-repeat'
+    css.backgroundRepeat = list.map((l) => l.repeat ?? 'no-repeat').join(', ')
   }
 
   /** Everything needed to draw cell (r, c); `d` is its display row, `frozen` whether its row is frozen, `row` its row's state (`rowState`). */
@@ -457,6 +458,7 @@ export function useCellView(
     for (const t of w.tables.value) {
       if (!rectContains(t.rect, at)) continue
       if (r === t.headerRow) tableHead = true
+      if (data.tablesStyled) break
       if (r === t.rect.top) shadows.push('inset 0 1px 0 0 var(--xs-table-line)')
       if (r2 >= t.rect.bottom) shadows.push('inset 0 -1px 0 0 var(--xs-table-line)')
       if (c === t.rect.left) shadows.push('inset 1px 0 0 0 var(--xs-table-line)')
@@ -465,11 +467,12 @@ export function useCellView(
     // Joints: the corner is at the merge's bottom-right, with its neighbors there (the ones above for a plain cell).
     const cornerRight = span && colRight !== c2 ? styleOf(d2, colRight) : nextC
     const cornerBelow = span && rowBelow !== d2 ? styleOf(rowBelow, c2) : nextR
-    const cellBg = st?.fill?.color ?? (tableHead ? 'var(--xs-table-head-bg)' : 'var(--xs-bg)')
+    const cellBg = st?.fill?.color ?? (tableHead && !data.tablesStyled ? 'var(--xs-table-head-bg)' : 'var(--xs-bg)')
     const joints = cornerJoint(d2, c2, colRight, rowBelow, cornerRight, cornerBelow, rightLine, bottomLine, right.width, bottom.width, cellBg)
     if (span) joints.push(...mergeJoints(d, c, d2, c2, colRight, rowBelow, rightLine, bottomLine, right.width, bottom.width))
     if (joints.length) Object.assign(css, { '--xs-joint-bg': joints.join(', '), '--xs-joint-r': `${right.width}px`, '--xs-joint-b': `${bottom.width}px` })
     if (look?.bar) bg.push(...barLayers(look.bar))
+    bg.push(...patternLayers(st?.fill))
     if (shadows.length) css.boxShadow = shadows.join(', ')
     layers(css, bg)
 
@@ -487,6 +490,7 @@ export function useCellView(
       pendingText !== undefined ? 'xs-pending' : '',
       lock !== null ? 'xs-locked' : '',
       tableHead ? 'xs-thead' : '',
+      tableHead && data.tablesStyled ? 'xs-thead-styled' : '',
       frozen && c <= v.frozenCols.value ? 'xs-fz-corner' : frozen ? 'xs-fz-row' : c <= v.frozenCols.value ? 'xs-fz-col' : '',
       // The workbook's freeze edge is always shown: with the lock on it separates the sticky panes, with it off it shows what the lock freezes.
       d2 === freezeRows() ? 'xs-fz-edge-b' : '',

@@ -1,6 +1,8 @@
 // Public types of the local source: its options and what it offers beyond `SheetSource`.
 import type { AsyncSessionOptions, BookFile, BookInput, BookSnapshot, Calc, CalcPoolOptions, ExternalBook, SessionHistory } from 'xlcalc'
 import type { XlsxRead } from 'xlcalc/xlsx'
+import type { ChartValueReader, XlsxChart } from 'xlcalc/xlsx/charts'
+import type { PrintSheetDefaults, PrintSize, PrintTarget, PrintWorkbookOptions, SheetPrint, XlsxPrintRead } from 'xlcalc/xlsx/print'
 import type { EditOutcome, SheetSource } from '../contract/source'
 import type { SpellChecker } from '../contract/workbook'
 
@@ -48,6 +50,8 @@ export interface LocalSource extends Omit<SheetSource, Given | 'maxCells'>, Requ
   book(): Promise<BookInput>
   /** The workbook and its calculated values captured at one moment, as `writeXlsx` takes them. */
   snapshot(): Promise<BookSnapshot>
+  /** Refreshes a chart's series from current session values. A host can resolve names and other custom references. */
+  chartData(chart: XlsxChart, resolve?: ChartValueReader['resolve']): Promise<XlsxChart>
   /**
    * The links to other workbooks with the values a host read from them (xlcalc 0.62.0's `setExternalBooks`): a new link
    * after the others, more values of one, values read again. The workbook is calculated again in one step of undo, and
@@ -61,4 +65,21 @@ export interface LocalSource extends Omit<SheetSource, Given | 'maxCells'>, Requ
 /** A file read by `openXlsx`: xlcalc's `XlsxRead`, and the file's name for `CELL` and `INFO` when the data was a `File`. */
 export interface OpenedXlsx extends XlsxRead {
   file?: BookFile
+}
+
+/** A browser file or its bytes. */
+export type WorkbookFileData = Blob | ArrayBuffer | Uint8Array
+
+/** The workbook and its print metadata, along with the original file name if available. */
+export interface OpenedXlsxWithPrint extends XlsxPrintRead {
+  file?: BookFile
+}
+
+/** Settings for a workbook print job, with the device's effective target if the host has one. */
+export interface WorkbookPrintOptions extends PrintWorkbookOptions {
+  sheetDefaults?: readonly PrintSheetDefaults[]
+  /** Worksheet names to print, in workbook order. The default is all visible worksheets. */
+  sheets?: readonly string[]
+  fallbackPaper?: PrintSize
+  target?: (settings: SheetPrint, paper: PrintSize) => PrintTarget
 }

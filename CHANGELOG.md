@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Built over xlcalc 0.90.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.90.0.
+- The local grid displays built-in and custom table and PivotTable styles, patterned fills, worksheet default column widths and xlcalc's Normal-font geometry. `insertTable(style)` and `setTableStyle(style)` let a host apply table styles.
+- `openXlsb` imports Excel binary workbooks. The local and SPA examples open them and export to XLSX.
+- `openXlsx` and `saveXlsx` can round-trip print settings. `layoutWorkbookPrint` provides page regions and `openXlsxDrawings` provides drawing anchors for a host renderer.
+- `openXlsxCharts` reads charts and `LocalSource.chartData` refreshes their series from current workbook values.
+
 ## 0.51.0 (2026-11-12)
 
 - Built over xlcalc 0.89.2; the optional peer minimum remains 0.88.0. The local source displays and recalculates the reference arrays that 0.89.2 adds, including `SUBTOTAL` over an array of `OFFSET` references.

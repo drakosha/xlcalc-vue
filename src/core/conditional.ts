@@ -6,6 +6,7 @@ export interface Layer {
   img: string
   size: string
   pos: string
+  repeat?: 'repeat'
 }
 
 /** A rule's style on top of the cell's displayed style, as Excel applies a differential format: each field the rule sets replaces the cell's. */

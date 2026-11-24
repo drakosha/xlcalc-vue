@@ -6,6 +6,7 @@ import type { EditOutcome } from '../contract/source'
 import type { ClearKind, SheetDependents, SheetLink, SheetName, SheetNote, SheetRules, SpellChecker, SpellingHit, SpellingRequest, TableOp } from '../contract/workbook'
 import { failed } from './outcome'
 import { misspelt } from '../spelling'
+import { loadTableStyles } from './table-styles'
 
 /** How the source completes a change: the windows re-read in place over ranges, or the sheets and windows read again, with Manual's waiting values dropped first (`restructured`). */
 export interface Completion {
@@ -131,6 +132,7 @@ export function workbookMethods(locale: string, done: Completion, checker?: Spel
   }
 
   async function table(s: AsyncSession, op: TableOp): Promise<EditOutcome> {
+    if (op.op === 'addTable' || op.op === 'setTableStyle') await loadTableStyles()
     const got = await s.editStructure(op)
     // a table command's changes do not tell a formula it cleared, so no value waits past it
     return got.ok ? done.restructured(got.changes) : { ok: false, reason: 'refused', code: got.code, message: got.message }

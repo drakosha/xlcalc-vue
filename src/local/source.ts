@@ -27,6 +27,9 @@ import { slicersOf, timelinesOf } from './slicers'
 import { pivotCellsOf } from './pivot-cells'
 import { windowOf } from './window'
 import { workbookMethods } from './workbook'
+import { loadTableStyles } from './table-styles'
+import { normalMetrics } from './normal-metrics'
+import { chartFromSession } from './charts'
 
 /** A display filter's rows as `visibleRows` last returned them and where the sheet's rows ended then; ascending (for search and totals) once requested. */
 interface RowList {
@@ -56,7 +59,7 @@ async function startCalc(opts: LocalSourceOptions): Promise<Calc> {
 const CALIBRI_11 = { name: 'Calibri', size: 11 }
 
 /** A sheet of the workbook's layout with where its cells end, the workbook's default font and the range its AutoFilter acts on, as the component lists it. */
-function info(layout: BookLayout, sheet: SheetLayout, used: SheetExtent, font: { name: string; size: number }, autoFilter?: string): SheetInfo {
+function info(layout: BookLayout, sheet: SheetLayout, used: SheetExtent, font: { name: string; size: number }, columnDigitWidth: number, autoFilter?: string): SheetInfo {
   const f = sheet.frozen
   const outline = outlineOf(outlineGroups(sheet), sheet.outline)
   return {
@@ -78,6 +81,8 @@ function info(layout: BookLayout, sheet: SheetLayout, used: SheetExtent, font: {
     ...(sheet.slicers?.length ? { slicers: slicersOf(layout, sheet) } : {}),
     ...(sheet.timelines?.length ? { timelines: timelinesOf(layout, sheet) } : {}),
     font,
+    ...(sheet.defaultColumnWidth === undefined ? {} : { defaultColumnWidth: sheet.defaultColumnWidth }),
+    columnDigitWidth,
   }
 }
 
@@ -166,7 +171,7 @@ export function localSource(input: BookInput, opts: LocalSourceOptions = {}): Lo
   let pivotsMaybe = hasPivots(input)
   const pivot = pivotRefusals(locale)
   /** Loads the PivotTable engine before anything needs it; false when it cannot be loaded, which leaves the workbook as it is. */
-  const engine = (): Promise<boolean> => loadPivot().then(() => true, () => false)
+  const engine = (): Promise<boolean> => Promise.all([loadPivot(), loadTableStyles()]).then(() => true, () => false)
   /** The ranges the sheets' AutoFilters act on, which data typed under them grows: an edit that moves one sends `sheets`. */
   const filters = autoFilterRanges()
 
@@ -183,9 +188,18 @@ export function localSource(input: BookInput, opts: LocalSourceOptions = {}): Lo
   /** The host's answers that arrive after the call that asked for them, taken as they come (`answered`). */
   const outside = connections(opts.session, () => answered())
 
+  let metrics: Awaited<ReturnType<typeof normalMetrics>>
+  const styledTables = !!input.tableStyles || input.sheets.some((sheet) => sheet.tables?.length)
   const ready = (async () => {
     // the PivotTable engine before the session opens, so that its PivotTables refresh, lay out and take typed labels
-    await Promise.all([loadLocale(locale), loadRegex(opts.regex), hasPivots(input) ? engine() : null])
+    const [normal] = await Promise.all([
+      normalMetrics(input.font),
+      loadLocale(locale),
+      loadRegex(opts.regex),
+      styledTables ? loadTableStyles() : null,
+      pivotsMaybe ? engine() : null,
+    ])
+    metrics = normal
     calc = typeof opts.calc === 'object' ? opts.calc : await startCalc(opts)
     // a formula over a function the engine does not know keeps the value its file stores (or its cell holds), as Excel shows it until it calculates the cell
     session = await calc.createSession(input, { unknownFunctions: 'held', ...outside.session })
@@ -691,7 +705,7 @@ export function localSource(input: BookInput, opts: LocalSourceOptions = {}): Lo
       throwIfAborted(signal)
       // xlcalc 0.59 gives the workbook's default font; an older one, or a workbook without it, is Calibri 11
       const font = layout.font ?? CALIBRI_11
-      return layout.sheets.map((x, i) => info(layout, viewed(x), used[i]!, font, ranges[i]))
+      return layout.sheets.map((x, i) => info(layout, viewed(x), used[i]!, font, metrics.digitWidth, ranges[i]))
     },
     async pivotTable(sheet, name, signal) {
       const s = await open()
@@ -720,7 +734,7 @@ export function localSource(input: BookInput, opts: LocalSourceOptions = {}): Lo
       const range = `${cellAddress(top, req.col)}:${cellAddress(asked[asked.length - 1] ?? top, req.col + Math.max(1, cols) - 1)}`
       const v = await s.getViewport(req.sheet, range, { formulaLocal: true, editText: true, maxCells, ...(filtered || !rows.length ? { rows: asked } : {}) })
       throwIfAborted(signal)
-      return calcMode.overlay(req.sheet, windowOf(v, { row: req.row, rows, col: req.col, cols, filtered, notice: opts.notice }), rows)
+      return calcMode.overlay(req.sheet, windowOf(v, { row: req.row, rows, col: req.col, cols, filtered, notice: opts.notice, defaultRowHeight: metrics.rowHeight }), rows)
     },
     edit: mutation(guard.edit(edit), refusedBy),
     paste: mutation(guard.paste(paste), refusedBy),
@@ -900,6 +914,7 @@ export function localSource(input: BookInput, opts: LocalSourceOptions = {}): Lo
       const book = shows.size ? { ...snap.book, sheets: snap.book.sheets.map(viewed) } : snap.book
       return { ...snap, book: calcMode.book(book) }
     },
+    chartData: serial(async (chart, resolve) => chartFromSession(await open(), chart, resolve)),
     async calculation(signal) {
       await ready
       throwIfAborted(signal)

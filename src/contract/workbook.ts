@@ -50,7 +50,7 @@ export interface SheetRules {
 }
 
 /** Excel's table commands: Format as Table and Insert Table (`addTable`), Rename, Delete Table and Convert to Range. */
-export type TableOp = Extract<StructureOp, { op: 'addTable' | 'renameTable' | 'deleteTable' | 'convertTable' }>
+export type TableOp = Extract<StructureOp, { op: 'addTable' | 'renameTable' | 'setTableStyle' | 'deleteTable' | 'convertTable' }>
 
 /**
  * Where Excel's Spelling looks next: within `range` or the entire sheet, from the active cell (`after`, from position `from` of its

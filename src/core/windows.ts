@@ -80,6 +80,7 @@ export interface CellData {
   text: string
   value: CellValue | undefined
   style: CellStyle | undefined
+  tablesStyled?: boolean
   formula: string | undefined
   color: string | undefined
   link: NonNullable<SheetWindow['links']>[string] | undefined
@@ -96,6 +97,8 @@ export interface CellData {
 const lookOf = (w: SheetWindow, addr: string): ConditionalAppearance | undefined => w.appearance?.[addr]
 /** A window cell's displayed style: its own (or its row's or column's), with a conditional format's style on top. */
 function shownStyle(w: SheetWindow, addr: string, look: ConditionalAppearance | undefined): CellStyle | undefined {
+  const resolved = w.resolvedStyleIds?.[addr]
+  if (resolved !== undefined && w.resolvedStyles?.[resolved]) return w.resolvedStyles[resolved]
   const id = w.styleIds[addr]
   return lookStyle(id === undefined ? undefined : w.styles[id], look?.style)
 }
@@ -155,6 +158,7 @@ export function useWindows(s: SheetState, v: Viewport, geo: Geometry, panes?: Pa
       text,
       value: w.values[d - w.row]?.[col - w.col],
       style: shownStyle(w, addr, look),
+      tablesStyled: w.tablesStyled,
       formula: w.formulas[addr],
       color: w.colors[addr],
       link: w.links?.[addr],
@@ -250,13 +254,13 @@ export function useWindows(s: SheetState, v: Viewport, geo: Geometry, panes?: Pa
     }
     return out
   })
-  /** The sheet's tables and notice: the same in every window of the sheet. */
+  /** Tables intersecting any loaded pane, each once. */
   const tables = computed(() => {
+    const found = new Map<string, SheetTable>()
     for (const kind of order) {
-      const slot = current(kind)
-      if (slot?.win?.tables) return slot.tables
+      for (const table of current(kind)?.tables ?? []) found.set(table.name, table)
     }
-    return []
+    return [...found.values()]
   })
   const notice = computed(() => {
     for (const kind of order) {

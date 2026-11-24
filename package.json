@@ -80,7 +80,7 @@
   },
   "peerDependencies": {
     "vue": "^3.5.0",
-    "xlcalc": ">=0.88.0"
+    "xlcalc": ">=0.90.0"
   },
   "peerDependenciesMeta": {
     "xlcalc": {
@@ -99,6 +99,6 @@
     "vitest": "^4.1.10",
     "vue": "^3.5.39",
     "vue-tsc": "^3.3.5",
-    "xlcalc": "^0.89.2"
+    "xlcalc": "^0.90.0"
   }
 }

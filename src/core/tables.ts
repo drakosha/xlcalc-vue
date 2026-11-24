@@ -2,7 +2,7 @@
 // dialog, which guesses the range from the data around the active cell, and Convert to Range and Delete Table on the table at the active cell.
 import { computed, ref } from 'vue'
 import { cellAddress, colLetters, parseRange, rangeAddress, rectContains, sameName } from 'xlcalc/a1'
-import type { CellPosition, CellRect } from 'xlcalc/contract'
+import type { CellPosition, CellRect, TableStyle } from 'xlcalc/contract'
 import type { EditOutcome } from '../contract/source'
 import type { TableOp } from '../contract/workbook'
 import { cellRect } from '../rect'
@@ -19,7 +19,7 @@ const REGION_COLS = 30
 
 /** The Create Table dialog: the range as typed (`=$A$1:$C$5`), My table has headers, and the reason the range was refused; or Convert to Range's question. */
 export type TableDialog =
-  | { kind: 'create'; sheet: string; draft: string; headers: boolean; error: string }
+  | { kind: 'create'; sheet: string; draft: string; headers: boolean; error: string; style?: TableStyle }
   | { kind: 'convert'; sheet: string; table: string }
 
 type AddTable = Extract<TableOp, { op: 'addTable' }>
@@ -144,7 +144,7 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
    * Excel's Create Table (Ctrl+T, Ctrl+L): the dialog with the selection, or the active cell's current region, and My table has
    * headers checked when its first row holds text in every column above more rows. False when the sheet has no table commands.
    */
-  async function openCreate(): Promise<boolean> {
+  async function openCreate(style?: TableStyle): Promise<boolean> {
     if (!available.value || !s.selected.value) return false
     const sheet = s.sheetName.value
     const got = await guess(read())
@@ -153,7 +153,7 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
     const first = Array.from({ length: rect.right - rect.left + 1 }, (_, i) => cells.get(cellAddress(rect.top, rect.left + i)))
     // without `structure` there is no header row to insert above the data: the box stays checked
     const headers = !canInsertHeader.value || (rect.bottom > rect.top && first.every((c) => !!c && typeof c.value === 'string' && c.value !== '' && c.formula === undefined))
-    dialog.value = { kind: 'create', sheet, draft: absoluteRange(rect), headers, error: '' }
+    dialog.value = { kind: 'create', sheet, draft: absoluteRange(rect), headers, error: '', style }
     return true
   }
 
@@ -181,11 +181,10 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
     return `${prefix}${n}`
   }
 
-  /** The table to add. Its style (Excel's gallery, xlcalc's `TableInput.style`) is chosen here once the sheet offers one; without it the source writes the default. */
-  const tableOf = (sheet: string, name: string, range: CellRect, columns: string[]): AddTable => ({
+  const tableOf = (sheet: string, name: string, range: CellRect, columns: string[], style?: TableStyle): AddTable => ({
     op: 'addTable',
     sheet,
-    table: { name, range: rangeAddress(range), headers: true, columns: columns.map((c) => ({ name: c })) },
+    table: { name, range: rangeAddress(range), headers: true, columns: columns.map((c) => ({ name: c })), ...(style === undefined ? {} : { style }) },
   })
 
   /**
@@ -222,7 +221,7 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
       if (!moved?.ok) return moved
       range = { ...r, bottom: r.bottom + 1 }
     }
-    return cmd.table(tableOf(sheet, name, range, names))
+    return cmd.table(tableOf(sheet, name, range, names, d.style))
   }
 
   /** Excel's Convert to Range on the table at the active cell, after its question; null without one or on No. */
@@ -234,6 +233,11 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
     dialog.value = { kind: 'convert', sheet: s.sheetName.value, table: t.name }
     const yes = await new Promise<boolean>((resolve) => (answer = resolve))
     return yes ? cmd.table({ op: 'convertTable', table: t.name }) : null
+  }
+  function setStyle(style?: TableStyle): Promise<EditOutcome | null> {
+    const table = activeTable.value
+    if (!table || !available.value) return Promise.resolve(null)
+    return cmd.table({ op: 'setTableStyle', table: table.name, ...(style === undefined ? {} : { style }) })
   }
   /** Delete Table: the table at the active cell with its cells; null without one. */
   async function remove(): Promise<EditOutcome | null> {
@@ -260,7 +264,7 @@ export function useTables(s: SheetState, w: Windows, sel: Selection, cmd: Comman
     return true
   }
 
-  return { available, canInsertHeader, activeTable, dialog, guess, openCreate, create, convert, remove, close, key }
+  return { available, canInsertHeader, activeTable, dialog, guess, openCreate, create, convert, setStyle, remove, close, key }
 }
 
 export type Tables = ReturnType<typeof useTables>

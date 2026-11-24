@@ -34,16 +34,17 @@ describe('dist/local.js', () => {
     const index = readFileSync(join(out, 'index.js'), 'utf8')
     expect(new Set(importsOf(index))).toEqual(new Set(['vue', `./${shared}`, `./${ru}`, `./${entry}`]))
   })
-  it('imports xlcalc and loads the pool, the xlsx reader and writer over a file, the CSV reader and writer, a locale, the function texts, a level of regular expressions and the PivotTable engine only when requested', () => {
+  it('keeps optional xlcalc functions in dynamic imports of the local entry', () => {
     const local = readFileSync(join(out, 'local.js'), 'utf8')
-    expect(new Set(importsOf(local))).toEqual(new Set(['xlcalc', 'xlcalc/a1', 'xlcalc/text', 'xlcalc/worker', 'xlcalc/xlsx', 'xlcalc/xlsx/keep', 'xlcalc/csv', 'xlcalc/locales/ru-RU', 'xlcalc/function-text', 'xlcalc/function-text/ru-RU', 'xlcalc/regex', 'xlcalc/pivot']))
-    expect(local).toMatch(/import\(\s*["']xlcalc\/worker["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/locales\/ru-RU["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/function-text["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/xlsx\/keep["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/regex["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/csv["']\s*\)/)
-    expect(local).toMatch(/import\(\s*["']xlcalc\/pivot["']\s*\)/)
-    expect(local).not.toMatch(/from\s*["']xlcalc\/(worker|xlsx|csv|locales\/[^"']+|function-text[^"']*|regex|pivot)["']/)
+    const lazy = [
+      'xlcalc/worker', 'xlcalc/xlsx', 'xlcalc/xlsx/keep', 'xlcalc/xlsb', 'xlcalc/xlsx/print', 'xlcalc/xlsx/print/keep',
+      'xlcalc/xlsx/charts', 'xlcalc/csv', 'xlcalc/locales/ru-RU', 'xlcalc/function-text', 'xlcalc/function-text/ru-RU',
+      'xlcalc/regex', 'xlcalc/pivot', 'xlcalc/table-styles',
+    ]
+    expect(new Set(importsOf(local))).toEqual(new Set(['xlcalc', 'xlcalc/a1', 'xlcalc/text', ...lazy]))
+    for (const id of lazy) {
+      expect(local).toMatch(new RegExp(`import\\(\\s*["']${id}["']\\s*\\)`))
+      expect(local).not.toMatch(new RegExp(`from\\s*["']${id}["']`))
+    }
   })
 })

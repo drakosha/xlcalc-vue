@@ -7,7 +7,7 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue'
 import { colLetters, linesKey, MAX_COLS, MAX_ROWS, rangeAddress, rectContains, sameName } from 'xlcalc/a1'
 import type { CellRect } from 'xlcalc/contract'
-import { columnWidthFromChars, columnWidthToChars, MAX_ROW_HEIGHT } from 'xlcalc/text'
+import { MAX_ROW_HEIGHT } from 'xlcalc/text'
 import { linesOn } from '../lines'
 import { cellRect } from '../rect'
 import type { SheetInfo, SheetOp } from '../contract/source'
@@ -15,7 +15,7 @@ import type { Clip } from './clip'
 import type { Commands } from './commands'
 import type { Explain } from './explain'
 import type { Filter } from './filter'
-import { ptFromPx, widthFromPx } from './geometry'
+import { ptFromPx, widthForChars, widthFromPx, widthInChars } from './geometry'
 import type { Outline, OutlineAxis, OutlineOp } from './outline'
 import type { Protection } from './protection'
 import type { Selection } from './selection'
@@ -241,10 +241,10 @@ export function useMenu(s: SheetState, sel: Selection, cmd: Commands, deps: Menu
   /** A column's width as the workbook stores it: one dragged meanwhile, from its pixels, otherwise the workbook's; null for the default. */
   const storedWidth = (col: number): number | null => {
     const px = s.userWidths.value[col]
-    return px !== undefined ? widthFromPx(px) : (s.bookWidths.value.get(col) ?? null)
+    return px !== undefined ? widthFromPx(px, s.columnDigitWidth.value) : (s.bookWidths.value.get(col) ?? s.defaultColumnWidth.value ?? null)
   }
   function openSize(axis: 'rows' | 'columns', first: number, last: number): void {
-    const size = axis === 'columns' ? columnWidthToChars(storedWidth(first)) : ptFromPx(s.heights.value.get(first) ?? s.defaultRowPx.value)
+    const size = axis === 'columns' ? widthInChars(storedWidth(first), s.columnDigitWidth.value) : ptFromPx(s.heights.value.get(first) ?? s.defaultRowPx.value)
     dialog.value = { kind: 'size', axis, first, last, draft: decimals(size), error: '' }
   }
   /** The dialog's number as typed, with a decimal comma or point; NaN for anything else. */
@@ -264,7 +264,7 @@ export function useMenu(s: SheetState, sel: Selection, cmd: Commands, deps: Menu
     const lines = linesOn(d.axis, key)
     // A size of 0 hides the rows or columns, as Excel's dialogs accept it; their previous size comes back when they are unhidden.
     if (n === 0) void cmd.layout({ sheet, ...lines, hidden: true })
-    else if (d.axis === 'columns') void cmd.layout({ sheet, columns: key, width: columnWidthFromChars(n) })
+    else if (d.axis === 'columns') void cmd.layout({ sheet, columns: key, width: widthForChars(n, s.columnDigitWidth.value) })
     else void cmd.layout({ sheet, rows: key, height: n })
   }
 

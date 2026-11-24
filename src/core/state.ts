@@ -52,6 +52,8 @@ export function createState(props: SheetViewProps) {
    * null without one, when such cells take `--xs-font` and `--xs-font-size`. What the editor and the font boxes show for such a cell.
    */
   const defaultFont = computed(() => sheet.value?.font ?? null)
+  const defaultColumnWidth = computed(() => sheet.value?.defaultColumnWidth)
+  const columnDigitWidth = computed(() => sheet.value?.columnDigitWidth ?? 6)
   const defaultFontStyle = computed(() => (defaultFont.value ? defaultFontCss(defaultFont.value) : null))
   /** The data extent grown by edits since the sheets were read: the source's extent predates them. */
   const grown = ref({ rows: 0, cols: 0 })
@@ -108,7 +110,7 @@ export function createState(props: SheetViewProps) {
   const lastRow = computed(() => (visible.value ? Math.max(1, dataRows.value) : Math.max(1, rowCount.value)))
   /** An editable sheet fills the viewport with columns at least, up to Excel's last column. */
   const colCount = computed(() =>
-    editable.value ? Math.min(MAX_COLS, Math.max(dataCols.value + SPARE_COLS, MIN_COLS, reach.value.cols, objectsReach.value.cols, Math.ceil(viewW.value / colPx(null)) + 1)) : Math.max(dataCols.value, objectsReach.value.cols),
+    editable.value ? Math.min(MAX_COLS, Math.max(dataCols.value + SPARE_COLS, MIN_COLS, reach.value.cols, objectsReach.value.cols, Math.ceil(viewW.value / Math.max(1, colPx(defaultColumnWidth.value, columnDigitWidth.value))) + 1)) : Math.max(dataCols.value, objectsReach.value.cols),
   )
 
   /** Excel's Show Formulas on the displayed sheet: cells show their formulas, and columns are drawn twice as wide. */
@@ -165,6 +167,8 @@ export function createState(props: SheetViewProps) {
     sheet,
     sheetName,
     defaultFont,
+    defaultColumnWidth,
+    columnDigitWidth,
     defaultFontStyle,
     grown,
     reach,

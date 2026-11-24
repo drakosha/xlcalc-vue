@@ -287,6 +287,7 @@ export function useSheet(props: SheetViewProps, emit: SheetEmit, hostLinks: () =
     traceDependents: trace.traceDependents,
     removeArrows: trace.removeArrows,
     insertTable: tables.openCreate,
+    setTableStyle: tables.setStyle,
     convertToRange: tables.convert,
     deleteTable: tables.remove,
     checkSpelling: spell.check,
@@ -469,7 +470,7 @@ export function useSheet(props: SheetViewProps, emit: SheetEmit, hostLinks: () =
     // a protected sheet without Format columns keeps its widths, as Excel's does
     if (!protection.can('formatColumns')) return
     drag = { col, startX: e.clientX, startW: geo.widthOf(col) }
-    if (!originalWidths.has(col)) originalWidths.set(col, s.bookWidths.value.has(col) ? colPx(s.bookWidths.value.get(col)) : geo.baseWidthOf(col))
+    if (!originalWidths.has(col)) originalWidths.set(col, s.bookWidths.value.has(col) ? colPx(s.bookWidths.value.get(col) ?? s.defaultColumnWidth.value, s.columnDigitWidth.value) : geo.baseWidthOf(col))
     holdPointer(e)
   }
   function onResizeMove(e: PointerEvent): void {
@@ -527,7 +528,7 @@ export function useSheet(props: SheetViewProps, emit: SheetEmit, hostLinks: () =
     let ok = false
     let text = ''
     try {
-      const got = await layout({ sheet, columns: linesKey(col, col, 'columns'), width: widthFromPx(px) })
+      const got = await layout({ sheet, columns: linesKey(col, col, 'columns'), width: widthFromPx(px, s.columnDigitWidth.value) })
       ok = got.ok
       // cells whose display changes with the width (a date that no longer shows #####) come back as changes, as with an edit
       if (got.ok) w.applyChanges(got.changes)
