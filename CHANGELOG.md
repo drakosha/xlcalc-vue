@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The SPA example prints the active sheet or the workbook from a paginated preview, using the XLSX print settings, pictures and notes. Save As carries over the print settings for matching worksheets.
+
 ## 0.52.0 (2026-11-24)
 
 - Built over xlcalc 0.90.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.90.0.

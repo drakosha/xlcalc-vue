@@ -1,0 +1,197 @@
+.spa-print {
+  color: var(--spa-fg);
+  font: inherit;
+  border: 1px solid var(--spa-line);
+  border-radius: 10px;
+  padding: 0;
+  width: min(1080px, calc(100% - 32px));
+  height: min(1040px, calc(100% - 32px));
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: var(--spa-bar);
+}
+
+.spa-print[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.spa-print::backdrop {
+  background: rgb(16 24 32 / 0.45);
+}
+
+.spa-print-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--spa-line);
+  background: var(--spa-bg);
+}
+
+.spa-print-toolbar h2 {
+  margin: 0 8px 0 0;
+  font-size: 16px;
+}
+
+.spa-print-toolbar .spa-select {
+  width: auto;
+  min-width: 0;
+}
+
+.spa-print-toolbar .spa-btn:not(.spa-primary):hover {
+  background: var(--spa-bar);
+}
+
+.spa-print-count {
+  margin-right: auto;
+  color: var(--spa-muted);
+}
+
+.spa-print-notice {
+  padding: 8px 16px;
+  margin: 0;
+  background: var(--spa-warn-bg);
+  color: var(--spa-warn-fg);
+}
+
+.spa-print-scroll {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 16px;
+}
+
+.spa-print-state {
+  margin: 20px 0;
+  text-align: center;
+}
+
+.spa-print-sheet {
+  --xs-border-auto: #000;
+  --xs-fg: #000;
+  --xs-link: #0563c1;
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto 16px;
+  background: #fff;
+  color: #000;
+  font: var(--xs-font-size) / 1.12 var(--xs-font);
+  box-shadow: 0 1px 5px rgb(16 24 32 / 0.23);
+  zoom: var(--spa-print-zoom);
+  filter: var(--spa-print-filter);
+}
+
+.spa-print-sheet:last-child {
+  margin-bottom: 0;
+}
+
+.spa-print-body,
+.spa-print-region,
+.spa-print-cell,
+.spa-print-object,
+.spa-print-picture,
+.spa-print-picture img,
+.spa-print-band,
+.spa-print-note-line {
+  position: absolute;
+  overflow: hidden;
+}
+
+.spa-print-cell {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.spa-print-cell > span {
+  display: block;
+  min-width: 0;
+}
+
+.spa-print-picture img {
+  width: 100%;
+  height: 100%;
+}
+
+.spa-print-note {
+  width: 100%;
+  height: 100%;
+  padding: 2pt 3pt;
+  border: 0.5pt solid;
+  white-space: pre-wrap;
+}
+
+.spa-print-band {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  white-space: pre-wrap;
+}
+
+.spa-print-footer {
+  align-items: start;
+}
+
+.spa-print-note-line {
+  white-space: pre;
+}
+
+@media screen and (max-width: 600px) {
+  .spa-print {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+@media print {
+  html:has(.spa-print[open]),
+  body:has(.spa-print[open]),
+  body:has(.spa-print[open]) #app,
+  .spa:has(.spa-print[open]) {
+    display: block;
+    height: auto;
+    overflow: visible;
+    margin: 0;
+  }
+
+  .spa:has(.spa-print[open]) > :not(.spa-print),
+  .spa-print-toolbar,
+  .spa-print-notice,
+  .spa-print-state {
+    display: none !important;
+  }
+
+  .spa-print[open],
+  .spa-print-scroll {
+    position: static;
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .spa-print::backdrop {
+    display: none;
+  }
+
+  .spa-print-sheet {
+    margin: 0;
+    box-shadow: none;
+    zoom: 1;
+    break-inside: avoid;
+    break-after: page;
+    print-color-adjust: exact;
+  }
+
+  .spa-print-sheet:last-child {
+    break-after: auto;
+  }
+}

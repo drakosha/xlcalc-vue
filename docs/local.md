@@ -160,6 +160,12 @@ A host can use the print job's regions, header and footer bands and note lines t
 
 `openXlsxCharts` reads the chart model and cached points from a file. A host can join a chart to its drawing by `frame.id` and pass it to `source.chartData(chart)` to refresh ranges after edits. A custom resolver can supply points for named ranges or other indirect references. The host renders the chart from that model.
 
+#### Print preview in the SPA example
+
+In the SPA example, **Print** and Ctrl+P (Cmd+P on Mac) open a preview for the active sheet or all visible sheets. The preview uses the current workbook values and the page settings read from XLSX, including the print area, scale, repeated rows and columns, breaks, margins and headers and footers. It prints embedded pictures and notes using their saved anchors or on end-note pages. The print job excludes unsupported drawings, including charts, and reports them in the preview. XLSB and new workbooks use default paper settings. Save As writes the XLSX print settings for worksheets with matching names.
+
+Choose **Print** in the preview to open the browser's print dialog. The same pages go to the printer or to Save as PDF. Run `npm run check:print` to verify the preview and the PDF with Chromium.
+
 ### Links to other workbooks
 
 A formula that reads another workbook (`='[Prices.xlsx]Sheet1'!A1`) calculates over the values the workbook stores of it, as Excel calculates a file it opens without updating its links; the other file is never read. A host that has read the other workbook gives the links their values with `setExternalBooks(books)` (xlcalc 0.62.0's, every link at once as `BookInput.externalBooks` lists them): a new link after the others, more values of one, values read again. The workbook is calculated again in one step of undo, the changed cells reach the sheet as an edit's, and typed text then finds a new link by its file name. `saveXlsx` with `over` writes a new link as a part of the file and the values of a changed one into its part; removing a link, or moving it among the others, is refused (`KeptRefusal` with `code: 'links'`), since the file's formulas read a link by its number.

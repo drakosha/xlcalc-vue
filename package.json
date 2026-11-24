@@ -73,6 +73,7 @@
     "check:local": "node scripts/local-check.ts",
     "check:remote": "node scripts/remote-check.ts",
     "check:spa": "node scripts/spa-check.ts",
+    "check:print": "node scripts/print-check.ts",
     "check:rich-filter": "npm run build:example && node scripts/rich-filter-check.ts",
     "check:big": "node scripts/big-check.ts",
     "check:excel-values": "node scripts/excel-values.ts",

@@ -9,6 +9,15 @@ export interface SpaTexts {
   newBook: string
   open: string
   saveAs: string
+  print: string
+  printActive: string
+  printWorkbook: string
+  printScope: string
+  printLoading: string
+  printEmpty: string
+  printPages: (count: number) => string
+  printSkipped: string
+  printFailed: (message: string) => string
   settings: string
   /** Data > Filter on the toolbar. */
   bookName: string
@@ -59,6 +68,15 @@ export const TEXTS: Record<SpaLang, SpaTexts> = {
     newBook: 'New',
     open: 'Open',
     saveAs: 'Save as',
+    print: 'Print',
+    printActive: 'Print Active Sheets',
+    printWorkbook: 'Print Entire Workbook',
+    printScope: 'Print settings',
+    printLoading: 'Preparing pages…',
+    printEmpty: 'Nothing to print.',
+    printPages: (n) => n === 1 ? '1 page' : `${enCount.format(n)} pages`,
+    printSkipped: 'Some drawings or print settings could not be reproduced.',
+    printFailed: (message) => `Could not prepare the print job. ${message}`,
     settings: 'Workbook settings',
     bookName: 'Workbook name',
     defaultName: (n) => `Book${n}`,
@@ -134,6 +152,15 @@ export const TEXTS: Record<SpaLang, SpaTexts> = {
     newBook: 'Создать',
     open: 'Открыть',
     saveAs: 'Сохранить как',
+    print: 'Печать',
+    printActive: 'Печать активных листов',
+    printWorkbook: 'Печать всей книги',
+    printScope: 'Параметры печати',
+    printLoading: 'Подготовка страниц…',
+    printEmpty: 'Нет данных для печати.',
+    printPages: (n) => `Страниц ${ruCount.format(n)}`,
+    printSkipped: 'Некоторые рисунки или параметры печати не удалось воспроизвести.',
+    printFailed: (message) => `Не удалось подготовить печать. ${message}`,
     settings: 'Настройки книги',
     bookName: 'Имя книги',
     defaultName: (n) => `Книга${n}`,
