@@ -272,6 +272,9 @@ export interface SheetInfo {
   outline?: SheetOutline
   /** The workbook's default font (its Normal style), in which a cell without a font of its own is drawn; the component's `--xs-font` without it. */
   font?: { name: string; size: number }
+  /** The sheet's stored default width and the Normal font's digit width in points, when supplied by the source. */
+  defaultColumnWidth?: number
+  columnDigitWidth?: number
   /** The sheet's saved zoom in percent (xlsx `zoomScale`), with which the sheet opens; 100 without it. */
   zoom?: number
   /** Excel's Tab Color (`#RRGGBB`): another tab is filled with it, the active one underlined in it. */
@@ -554,6 +557,11 @@ export interface SheetWindow {
   /** The color from the number format's section (`#RRGGBB`). */
   colors: Record<string, string>
   styleIds: Record<string, number>
+  /** Final visual styles with table, direct and conditional formatting already applied. Indices are local to the window. */
+  resolvedStyleIds?: Record<string, number>
+  resolvedStyles?: Record<number, CellStyle>
+  /** Table formatting is supplied by the source, including tables explicitly styled with no fill or borders. */
+  tablesStyled?: boolean
   styles: CellStyle[]
   /** The number format code each cell is displayed with (its own, otherwise its row's or column's); a cell missing from it is General. For a toolbar. */
   numberFormats?: Record<string, string>
@@ -616,7 +624,7 @@ export interface SheetValidationAlert {
   cell: string
 }
 
-export type SheetOp = Exclude<StructureOp, { op: 'addTable' | 'renameTable' | 'deleteTable' | 'convertTable' }>
+export type SheetOp = Exclude<StructureOp, { op: 'addTable' | 'renameTable' | 'setTableStyle' | 'deleteTable' | 'convertTable' }>
 
 /** Columns or rows changed: a width or height set with the mouse, rows or columns hidden or unhidden, columns or rows fitted to their contents (Excel's double click on an edge). */
 export type LayoutChange =

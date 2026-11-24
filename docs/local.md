@@ -1,6 +1,6 @@
 # In-browser calculation: `@xlcalc/vue/local`
 
-`localSource(book)` is a `SheetSource` over an xlcalc `BookInput`. It requires `xlcalc` 0.88.0 or later, an optional peer dependency of the package that the host installs: the package is built over 0.89.2 and calls what it and the versions before it added (calculation options, Go To Special, Create from Selection, Paste Special's operations, sheet protection, the AutoFilter and the range it acts on, the sheet's view, Workbook Statistics, CSV files, the codes of the built-in formats as Excel writes them (en-US money formats with the dollar quoted, ru-RU dates and fractions), which the Number Format box names by their category). The workbook is calculated in a Web Worker (`xlcalc/worker`), or on the page's main thread with `calc: 'inline'`. The workbook's locale module is loaded into the host's `xlcalc` when the source opens (ru-RU from `xlcalc/locales/ru-RU`); for a locale xlcalc has no module for, opening fails with the library's message. The source's `locale` is the workbook's, which the sheet, the toolbar and Format Cells take without a `locale` prop; the main entry point loads the same locale into its own engine-free copy of xlcalc ([api.md](api.md#locales)).
+`localSource(book)` is a `SheetSource` over an xlcalc `BookInput`. It requires `xlcalc` 0.90.0 or later, an optional peer dependency of the package that the host installs: the package is built over 0.90.0 and calls what it and the versions before it added (calculation options, Go To Special, Create from Selection, Paste Special's operations, sheet protection, the AutoFilter and the range it acts on, the sheet's view, Workbook Statistics, CSV files, the codes of the built-in formats as Excel writes them (en-US money formats with the dollar quoted, ru-RU dates and fractions), which the Number Format box names by their category). The workbook is calculated in a Web Worker (`xlcalc/worker`), or on the page's main thread with `calc: 'inline'`. The workbook's locale module is loaded into the host's `xlcalc` when the source opens (ru-RU from `xlcalc/locales/ru-RU`); for a locale xlcalc has no module for, opening fails with the library's message. The source's `locale` is the workbook's, which the sheet, the toolbar and Format Cells take without a `locale` prop; the main entry point loads the same locale into its own engine-free copy of xlcalc ([api.md](api.md#locales)).
 
 ## What the source does
 
@@ -140,6 +140,25 @@ onUnmounted(() => void source.value?.close())
 A workbook read from a file opens as Excel opens the file, with its stored values passed to the session as `session: { cached }` (xlcalc's `SessionOptions.cached`): a circular reference without iterative calculation is not calculated, and its cells and the cells that depend on them keep the values stored in the file, through edits elsewhere, until a value typed into the cycle breaks it (xlcalc's `docs/cycles.md`). Without them those cells contain 0. The session's workbook records the kept values (`held`), so a workbook obtained with `book()` opens with them again, and `saveXlsx` saves them.
 
 A formula over a function the engine cannot calculate keeps the value its file stores too, as Excel shows it until it calculates the cell (xlcalc 0.68.0, its `docs/formulas.md`, Values a file stores): one over a function of connections (`CUBEVALUE`, `WEBSERVICE`, `STOCKHISTORY` and the others) always, and one over an add-in's function, which xlcalc does not know, because the source opens the session with `unknownFunctions: 'held'` unless the host's `session` says otherwise (`'name'` makes it `#NAME?` at once, as Excel without the add-in calculates it). The cells reading it are calculated from that value. Once the cell is edited or a cell it reads changes, it is calculated: `#NAME?` for an unknown function, the answer without the connection for a function of connections, or the host's answer ([below](#calls-outside-the-workbook)). `openXlsx` names a `File` it reads (`file: { name }`, xlcalc's `BookFile`; a browser does not tell the folder), and with `session: { file }` `CELL("filename")` gives `[Budget.xlsx]Sheet1` and `INFO` knows the file, where without it they are those of a workbook not saved yet. The sheet shows no list of the session's diagnostics, so `CellIssue.fromFile` reaches the host only through xlcalc.
+
+### XLSB workbooks
+
+Use `openXlsb(file, { locale, limits })` for Excel binary workbooks. Create a local source with the returned `book` and pass `cached` and `file` to its session. The source edits the imported workbook normally, and `saveXlsx` exports it as XLSX.
+
+### Print settings and drawings
+
+Pass `print: true` to `openXlsx` to read each worksheet's print settings, defaults and print issues. Pass the settings to `saveXlsx` to write them. With `keep: true` on open and `over` on save, xlcalc also preserves the original drawings and printer parts. For a kept file, a sheet entry containing only its name clears its print settings.
+
+```ts
+const opened = await openXlsx(file, { keep: true, print: true })
+const source = localSource(opened.book, { session: { cached: opened.cached, file: opened.file } })
+const job = await layoutWorkbookPrint(source, opened.print, { sheetDefaults: opened.sheetDefaults })
+const saved = await saveXlsx(source, { over: file, print: opened.print })
+```
+
+A host can use the print job's regions, header and footer bands and note lines to render pages. `WorkbookPrintOptions` accepts the selected `sheets`, `fromPage` and `toPage`, `sheetDefaults`, a `fallbackPaper` (US Letter by default), and a `target(settings, paper)` callback for the printer's geometry. `openXlsxDrawings` supplies the frames and the embedded-image loader. xlcalc's `printDrawingBounds` and `projectPrintDrawings` position them in sheet and paper coordinates.
+
+`openXlsxCharts` reads the chart model and cached points from a file. A host can join a chart to its drawing by `frame.id` and pass it to `source.chartData(chart)` to refresh ranges after edits. A custom resolver can supply points for named ranges or other indirect references. The host renders the chart from that model.
 
 ### Links to other workbooks
 

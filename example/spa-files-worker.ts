@@ -3,7 +3,8 @@
 import type { BookInput } from 'xlcalc'
 import { writeXlsx, type XlsxCached } from 'xlcalc/xlsx'
 import { loadLocale } from '../src/local/locale'
-import { openXlsx } from '../src/local/xlsx'
+import { openXlsb, openXlsx } from '../src/local/xlsx'
+import { loadTableStyles } from '../src/local/table-styles'
 import { slicesOf, take, withoutCells, type FromThread, type ToThread } from './spa-files'
 
 const post = (m: FromThread, transfer: Transferable[] = []) => postMessage(m, { transfer })
@@ -12,8 +13,9 @@ let snapshot: { book: BookInput; values: XlsxCached['sheets'] } | null = null
 
 async function run(m: ToThread): Promise<void> {
   if (m.kind === 'read') {
-    const { book, cached, issues } = await openXlsx(m.file, { locale: m.locale })
-    post({ kind: 'head', book: { ...book, sheets: withoutCells(book.sheets) }, cached: { sheets: withoutCells(cached.sheets) }, issues })
+    const open = /\.xlsb$/i.test(m.file.name) ? openXlsb : openXlsx
+    const { book, cached, issues, file } = await open(m.file, { locale: m.locale })
+    post({ kind: 'head', book: { ...book, sheets: withoutCells(book.sheets) }, cached: { sheets: withoutCells(cached.sheets) }, issues, file })
     for (const s of slicesOf(book.sheets)) post({ kind: 'cells', part: 'book', ...s })
     for (const s of slicesOf(cached.sheets)) post({ kind: 'cells', part: 'cached', ...s })
     post({ kind: 'read' })
@@ -22,6 +24,7 @@ async function run(m: ToThread): Promise<void> {
   else {
     // the writer parses the workbook in its locale, which this thread loads as the page did for the session
     if (snapshot!.book.locale) await loadLocale(snapshot!.book.locale)
+    await loadTableStyles()
     const { data } = await writeXlsx({ book: snapshot!.book, result: { sheets: snapshot!.values } })
     post({ kind: 'written', data }, [data.buffer])
   }

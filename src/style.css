@@ -418,7 +418,7 @@
 .xs-cell {
   background-color: var(--xs-bg);
 }
-.xs-thead {
+.xs-thead:not(.xs-thead-styled) {
   background-color: var(--xs-table-head-bg);
   font-weight: 700;
 }

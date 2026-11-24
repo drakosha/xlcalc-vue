@@ -1,7 +1,7 @@
 // xlsx files read and written in a separate thread (spa-files-worker.ts): a large file takes seconds either way, and the
 // page keeps drawing meanwhile. Workbooks are transferred between the threads as their sheets without cells, then the cells
 // in slices, so that neither side blocks for an entire workbook at once.
-import type { BookInput, BookSnapshot } from 'xlcalc'
+import type { BookFile, BookInput, BookSnapshot } from 'xlcalc'
 import type { XlsxCached, XlsxIssue } from 'xlcalc/xlsx'
 
 /** Cells per message: a slice is processed in one task of a few milliseconds. */
@@ -16,6 +16,7 @@ export interface FileRead {
   book: BookInput
   cached: XlsxCached
   issues: XlsxIssue[]
+  file?: BookFile
 }
 
 /** From the thread: a file read (the workbook without cells first), a file written, or why not. */
@@ -27,7 +28,7 @@ export type FromThread =
   | { kind: 'error'; message: string }
 /** To the thread: a file to read, or a snapshot to write (its sheets without cells first, the cells after, then `write`). */
 export type ToThread =
-  | { kind: 'read'; file: Blob; locale: string }
+  | { kind: 'read'; file: File; locale: string }
   | { kind: 'snapshot'; book: BookInput; values: { name: string; cells: Cells }[] }
   | { kind: 'cells'; part: Part; sheet: number; cells: Cells }
   | { kind: 'write' }
@@ -82,12 +83,12 @@ function job<T>(send: (post: (m: ToThread, transfer?: Transferable[]) => void) =
 }
 
 /** Reads a file into a workbook and its stored values in a thread; `issues` say what the workbook cannot keep, in `locale`'s language. */
-export function readInThread(file: Blob, locale: string): Promise<FileRead> {
+export function readInThread(file: File, locale: string): Promise<FileRead> {
   let head: FileRead | null = null
   return job(
     (post) => post({ kind: 'read', file, locale }),
     (m, done) => {
-      if (m.kind === 'head') head = { book: m.book, cached: m.cached, issues: m.issues }
+      if (m.kind === 'head') head = { book: m.book, cached: m.cached, issues: m.issues, file: m.file }
       else if (m.kind === 'cells') take((m.part === 'cached' ? head!.cached.sheets : head!.book.sheets) as { cells: Cells }[], m)
       else if (m.kind === 'read') done(head!)
     },

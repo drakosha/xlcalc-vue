@@ -1,6 +1,6 @@
 // Grid geometry: Excel units to pixels, prefix sums of widths and heights, and lookups by offset.
 import { computed, triggerRef, type Ref, type ShallowRef } from 'vue'
-import { columnWidthFromPoints, columnWidthToPoints, MAX_ROW_HEIGHT } from 'xlcalc/text'
+import { columnWidthFromChars, columnWidthFromPoints, columnWidthToChars, columnWidthToPoints, MAX_ROW_HEIGHT } from 'xlcalc/text'
 
 /** A column's resizing limits, in pixels. */
 export const MIN_COL_PX = 20
@@ -10,16 +10,38 @@ export const MAX_COL_PX = 900
 const MAX_COL_WIDTH = 255
 
 /** A column width as xlsx stores it, in whole pixels in the library's geometry (Excel for Mac's, 53 points without a width), the one xlcalc uses to lay out `####`, overflow and wrapping. */
-export function colPx(width: number | null | undefined): number {
-  if (width !== null && width !== undefined && width <= 0) return 0
-  return Math.round((columnWidthToPoints(width) * 4) / 3)
+const padding = (digit: number): number => digit === 4 ? 3 : 5
+
+function widthPoints(width: number | null | undefined, digit: number): number {
+  if (digit === 6) return columnWidthToPoints(width)
+  // The file stores the width in digits, with Excel's half-pixel rounding in units of 1/256 of a digit.
+  return width == null ? 8 * digit + padding(digit) : Math.trunc(digit * width + (Math.trunc(128 / digit) * digit) / 256)
+}
+
+const widthOfPoints = (pt: number, digit: number): number => digit === 6 ? columnWidthFromPoints(pt) : Math.floor((Math.trunc(pt) * 256) / digit) / 256
+
+export function colPx(width: number | null | undefined, digit = 6): number {
+  return width != null && width <= 0 ? 0 : Math.round((widthPoints(width, digit) * 4) / 3)
+}
+
+export function widthInChars(width: number | null, digit = 6): number {
+  if (digit === 6) return columnWidthToChars(width)
+  const pt = widthPoints(width, digit)
+  const pad = padding(digit)
+  return Math.round(100 * (pt < digit + pad ? pt / (digit + pad) : (pt - pad) / digit)) / 100
+}
+
+export function widthForChars(chars: number, digit = 6): number {
+  if (digit === 6) return columnWidthFromChars(chars)
+  const pad = padding(digit)
+  return widthOfPoints(Math.round(chars < 1 ? chars * (digit + pad) : chars * digit + pad), digit)
 }
 
 /** The widest column the library's geometry accepts, in points. */
 const MAX_COL_PT = 1535
 
 /** Pixels back to the stored width, in whole points as the library stores them. */
-export const widthFromPx = (px: number): number => Math.min(MAX_COL_WIDTH, columnWidthFromPoints(Math.min(MAX_COL_PT, Math.max(0, (px * 3) / 4))))
+export const widthFromPx = (px: number, digit = 6): number => Math.min(MAX_COL_WIDTH, widthOfPoints(Math.min(MAX_COL_PT, Math.max(0, (px * 3) / 4)), digit))
 
 /** How much wider Excel draws columns under Show Formulas. */
 export const FORMULA_VIEW_SCALE = 2
@@ -68,6 +90,8 @@ interface GeometryInput {
   /** Row heights in pixels that differ from the default (0 hides a row): changed in place through `setHeights`, or replaced as a whole. */
   heights: ShallowRef<Map<number, number>>
   defaultRowPx: Ref<number>
+  defaultColumnWidth?: Readonly<Ref<number | undefined>>
+  columnDigitWidth?: Readonly<Ref<number>>
   /** Excel's Show Formulas: columns are drawn twice as wide, and the stored widths stay as they are. */
   formulaView?: Readonly<Ref<boolean>>
   /** The display filter in effect: another one is another order of rows. */
@@ -80,7 +104,7 @@ interface GeometryInput {
 /** Offsets of columns and rows, and the item under an offset; rows are display indexes (`d`). */
 export function useGeometry(i: GeometryInput) {
   /** A column's width in pixels as stored (the workbook's, or one set with the mouse), and as drawn. */
-  const baseWidthOf = (c: number): number => i.userWidths.value[c] ?? colPx(i.bookWidths.value.get(c))
+  const baseWidthOf = (c: number): number => i.userWidths.value[c] ?? colPx(i.bookWidths.value.get(c) ?? i.defaultColumnWidth?.value, i.columnDigitWidth?.value)
   const widthScale = (): number => (i.formulaView?.value ? FORMULA_VIEW_SCALE : 1)
   const widthOf = (c: number): number => baseWidthOf(c) * widthScale()
   const heightOf = (d: number): number => i.heights.value.get(i.rowOf(d)) ?? i.defaultRowPx.value

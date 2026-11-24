@@ -212,6 +212,7 @@ export function protectionGuard(locale: string, maxCells: number) {
       case 'addTable':
         return [{ sheet: op.sheet, refuse: true, message: words.tables }]
       case 'renameTable':
+      case 'setTableStyle':
       case 'deleteTable':
       case 'convertTable': {
         const sheet = (await layoutOf(s)).sheets.find((x) => x.tables?.some((t) => sameName(t.name, op.table)))

@@ -4,7 +4,6 @@
 // xlcalc does not provide.
 import type { CellStyle, Viewport } from 'xlcalc'
 import { cellAddress, parseRange } from 'xlcalc/a1'
-import { DEFAULT_ROW_HEIGHT } from 'xlcalc/text'
 import type { SheetWindow } from '../contract/source'
 
 interface WindowShape {
@@ -17,6 +16,7 @@ interface WindowShape {
   /** The rows come from a display filter: merged ranges over several rows are omitted, as Excel displays them then. */
   filtered: boolean
   notice?: string
+  defaultRowHeight: number
 }
 
 /** The component's window from a viewport of the shape's rows and columns. */
@@ -33,9 +33,12 @@ export function windowOf(v: Viewport, a: WindowShape): SheetWindow {
     colors: {},
     styleIds: {},
     styles,
+    tablesStyled: true,
+    ...(v.resolvedStyles ? { resolvedStyles: v.resolvedStyles } : {}),
     numberFormats: {},
     widths: v.columns.slice(0, a.cols).map((c) => (c.hidden ? 0 : c.width)),
     rowHeights: {},
+    defaultRowHeight: a.defaultRowHeight,
     merges: [],
     tables: v.tables.map((t) => ({ name: t.name, range: t.range, headerRow: t.headers ? (parseRange(t.range)?.top ?? 0) : 0 })),
     appearance: {},
@@ -44,7 +47,7 @@ export function windowOf(v: Viewport, a: WindowShape): SheetWindow {
     ...(a.notice ? { notice: a.notice } : {}),
   }
   // A row at the default height (xlcalc's for a row without one) is omitted from `rowHeights`.
-  for (const r of v.rows) if (r.hidden || r.height !== DEFAULT_ROW_HEIGHT) win.rowHeights[r.row] = r.hidden ? 0 : r.height
+  for (const r of v.rows) if (r.hidden || r.height !== a.defaultRowHeight) win.rowHeights[r.row] = r.hidden ? 0 : r.height
   const lastCol = a.col + a.cols - 1
   for (const r of a.rows) {
     const text: string[] = []
@@ -55,6 +58,7 @@ export function windowOf(v: Viewport, a: WindowShape): SheetWindow {
       text.push(cell?.text ?? '')
       values.push(cell ? cell.value : null)
       if (!cell) continue
+      if (cell.resolvedStyle !== undefined) (win.resolvedStyleIds ??= {})[addr] = cell.resolvedStyle
       if (cell.effectiveStyle !== undefined) win.styleIds[addr] = cell.effectiveStyle
       if (cell.numberFormat !== undefined) win.numberFormats![addr] = cell.numberFormat
       if (cell.formulaLocal !== undefined) win.formulas[addr] = cell.formulaLocal

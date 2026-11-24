@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// An Excel-like app in the browser over the local source: a new workbook in a chosen language, an xlsx file opened from the
+// An Excel-like app in the browser over the local source: a new workbook in a chosen language, an XLSX or XLSB file opened from the
 // file picker or dropped on the page (in the interface's language when the file specifies none, on its saved active sheet),
 // the formatting toolbar over the sheet with Excel's Format Cells dialog, Save as under the workbook's name, what the file
 // lost, a status bar (reading, calculating, ready) and the workbook's settings. The workbook is calculated in a Web Worker; nothing is sent anywhere.
 import { computed, onBeforeUnmount, ref, shallowRef, watchEffect } from 'vue'
-import type { BookInput } from 'xlcalc'
+import type { BookFile, BookInput } from 'xlcalc'
 import { quoteSheetIfNeeded } from 'xlcalc/text'
 import type { XlsxCached } from 'xlcalc/xlsx'
 import { SheetToolbar, SheetView, enMessages, ruMessages, type SheetViewApi, type SheetViewState } from '../src'
@@ -29,6 +29,7 @@ interface Opened {
   key: number
   lost: LossKind[]
   focus: { ref: string } | null
+  file?: BookFile
 }
 const book = shallowRef<Opened | null>(null)
 const name = ref('')
@@ -74,17 +75,17 @@ const WRITES_MAX = 100_000
  * Opens a workbook on a sheet: a new source with its changes timed, the old one closed; `since` is when the opening began.
  * `cached`, the values a file stores, opens a circular reference with those values kept, as Excel opens the file.
  */
-function start(input: BookInput, bookName: string, lost: LossKind[] = [], since = performance.now(), sheet?: string, cached?: XlsxCached): void {
+function start(input: BookInput, bookName: string, lost: LossKind[] = [], since = performance.now(), sheet?: string, cached?: XlsxCached, file?: BookFile): void {
   const previous = book.value?.source
   const source = timed(
-    localSource(input, { session: { ...(cached ? { cached } : {}), limits: { writes: WRITES_MAX } } }),
+    localSource(input, { session: { ...(cached ? { cached } : {}), ...(file ? { file } : {}), limits: { writes: WRITES_MAX } } }),
     () => out.value++,
     (ms) => {
       out.value--
       lastChange.value = ms
     },
   )
-  book.value = { source, key: ++keys, lost, focus: sheet === undefined ? null : { ref: quoteSheetIfNeeded(sheet) } }
+  book.value = { source, key: ++keys, lost, file, focus: sheet === undefined ? null : { ref: quoteSheetIfNeeded(sheet) } }
   name.value = bookName
   lostShown.value = true
   state.value = null
@@ -122,7 +123,7 @@ async function openFile(file: File): Promise<void> {
     const read = await readInThread(file, localeOfLang(lang.value))
     lastRead.value = performance.now() - since
     const locale = bookLocaleOf(read.book.locale, lang.value)
-    start({ ...read.book, locale }, file.name.replace(/\.xlsx$/i, ''), lossesOf(read.issues), since, firstShownSheet(read.book), read.cached)
+    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]$/i, ''), lossesOf(read.issues), since, firstShownSheet(read.book), read.cached, read.file)
   } catch (e) {
     say(t.value.openFailed(errorText(e)))
   } finally {
@@ -188,7 +189,7 @@ async function applySettings(): Promise<void> {
   if (!b || draftLocale.value === b.source.locale) return
   try {
     const input = await b.source.book()
-    start({ ...input, locale: draftLocale.value }, name.value, b.lost, performance.now(), state.value?.sheet)
+    start({ ...input, locale: draftLocale.value }, name.value, b.lost, performance.now(), state.value?.sheet, undefined, b.file)
   } catch (e) {
     say(t.value.openFailed(errorText(e)))
   }
@@ -220,7 +221,7 @@ onBeforeUnmount(() => void book.value?.source.close())
         <IconOpen />
         <span class="spa-label">{{ t.open }}</span>
       </button>
-      <input ref="picker" class="spa-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" data-spa-file @change="onPick" />
+      <input ref="picker" class="spa-file" type="file" accept=".xlsx,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" data-spa-file @change="onPick" />
       <button type="button" class="spa-btn" data-spa="save" :title="t.saveAs" :aria-label="t.saveAs" :disabled="!book || saving" @click="saveAs">
         <IconSave />
         <span class="spa-label">{{ t.saveAs }}</span>

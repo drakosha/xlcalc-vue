@@ -1,6 +1,6 @@
 // The sheet's public types: SheetView's props, state, events and methods, the toolbar's source, list mode's sort.
 import type { Component } from 'vue'
-import type { CellStyle, CellValue, FormatChoiceKey, IconSetName, SheetProtection } from 'xlcalc/contract'
+import type { CellStyle, CellValue, FormatChoiceKey, IconSetName, SheetProtection, TableStyle } from 'xlcalc/contract'
 import type { ClearRulesFrom, ColorScalePreset, DataBarColor, QuickRule } from './conditional'
 import type { SheetMessages } from './messages'
 import type { AutoSumFunction, CalculationMode, EditOutcome, FormatPatch, OutlineChange, SheetOp, SheetSource, SheetWindow } from './source'
@@ -262,7 +262,9 @@ export interface SheetViewApi {
   /** Excel's Remove Arrows: every tracer arrow; false when there were none. */
   removeArrows(): boolean
   /** Excel's Insert Table and Format as Table (Ctrl+T, Ctrl+L): the Create Table dialog for the selection or the data around the active cell; false without the source's `table`, or on a read-only sheet. */
-  insertTable(): Promise<boolean>
+  insertTable(style?: TableStyle): Promise<boolean>
+  /** Sets the style of the active table. Omit the style for Excel's default, or pass {} to clear the style. */
+  setTableStyle(style?: TableStyle): Promise<EditOutcome | null>
   /** Excel's Convert to Range on the table at the active cell, after Excel's question; null when nothing was sent (no table there, no `table`, No). */
   convertToRange(): Promise<EditOutcome | null>
   /** Delete Table: the table at the active cell with its cells; null when nothing was sent. */

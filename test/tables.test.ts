@@ -76,7 +76,7 @@ describe('Create Table', () => {
     const book = await s.book()
     expect(book.sheets[0]!.tables).toEqual([expect.objectContaining({ name: 'Table1', range: 'A1:C3', columns: [{ name: 'Name' }, { name: 'Qty' }, { name: 'Qty2' }] })])
     expect(book.sheets[0]!.cells.C1).toMatchObject({ value: 'Qty2' })
-    // the table is drawn with the sheet's table colors: its header row
+    // The styled header is identified for hosts that use the table header class.
     expect(w.find('[data-cell="1:1"]').classes()).toContain('xs-thead')
     // Ctrl+L on the other sheet: numbers in the first row, so no headers are guessed
     await goTo(w, 'T!A1')
