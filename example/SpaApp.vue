@@ -3,20 +3,22 @@
 // file picker or dropped on the page (in the interface's language when the file specifies none, on its saved active sheet),
 // the formatting toolbar over the sheet with Excel's Format Cells dialog, Save as under the workbook's name, what the file
 // lost, a status bar (reading, calculating, ready) and the workbook's settings. The workbook is calculated in a Web Worker; nothing is sent anywhere.
-import { computed, onBeforeUnmount, ref, shallowRef, watchEffect } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watchEffect } from 'vue'
 import type { BookFile, BookInput } from 'xlcalc'
 import { quoteSheetIfNeeded } from 'xlcalc/text'
+import { nameKey } from 'xlcalc/a1'
 import type { XlsxCached } from 'xlcalc/xlsx'
 import { SheetToolbar, SheetView, enMessages, ruMessages, type SheetViewApi, type SheetViewState } from '../src'
 import { localSource, type LocalSource } from '../src/local'
 import SpaDialog from './SpaDialog.vue'
 import SpaLosses from './SpaLosses.vue'
 import { download, emptyBook, timed } from './spa-book'
-import { IconNew, IconOpen, IconSave, IconSettings } from './spa-icons'
+import { IconNew, IconOpen, IconPrint, IconSave, IconSettings } from './spa-icons'
 import { bookLocaleOf, firstShownSheet, localeOfLang, lossesOf, type LossKind } from './spa-open'
-import { readInThread, writeInThread } from './spa-files'
+import { readInThread, writeInThread, type FilePrintData } from './spa-files'
 import { BOOK_LOCALES, pickLang, TEXTS, type BookLocale, type SpaLang } from './spa-texts'
 
+const PrintPreview = defineAsyncComponent(() => import('./print/PrintPreview.vue'))
 const params = new URLSearchParams(location.search)
 const lang = ref<SpaLang>(pickLang(params.get('lang')))
 const t = computed(() => TEXTS[lang.value])
@@ -30,6 +32,7 @@ interface Opened {
   lost: LossKind[]
   focus: { ref: string } | null
   file?: BookFile
+  printDocument?: FilePrintData & { original: File }
 }
 const book = shallowRef<Opened | null>(null)
 const name = ref('')
@@ -71,11 +74,21 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
  */
 const WRITES_MAX = 100_000
 
+interface OpenOptions {
+  lost?: LossKind[]
+  since?: number
+  sheet?: string
+  cached?: XlsxCached
+  file?: BookFile
+  printDocument?: Opened['printDocument']
+}
+
 /**
  * Opens a workbook on a sheet: a new source with its changes timed, the old one closed; `since` is when the opening began.
  * `cached`, the values a file stores, opens a circular reference with those values kept, as Excel opens the file.
  */
-function start(input: BookInput, bookName: string, lost: LossKind[] = [], since = performance.now(), sheet?: string, cached?: XlsxCached, file?: BookFile): void {
+function start(input: BookInput, bookName: string, options: OpenOptions = {}): void {
+  const { cached, file, lost = [], printDocument, sheet, since = performance.now() } = options
   const previous = book.value?.source
   const source = timed(
     localSource(input, { session: { ...(cached ? { cached } : {}), ...(file ? { file } : {}), limits: { writes: WRITES_MAX } } }),
@@ -85,7 +98,7 @@ function start(input: BookInput, bookName: string, lost: LossKind[] = [], since 
       lastChange.value = ms
     },
   )
-  book.value = { source, key: ++keys, lost, file, focus: sheet === undefined ? null : { ref: quoteSheetIfNeeded(sheet) } }
+  book.value = { source, key: ++keys, lost, file, printDocument, focus: sheet === undefined ? null : { ref: quoteSheetIfNeeded(sheet) } }
   name.value = bookName
   lostShown.value = true
   state.value = null
@@ -123,7 +136,12 @@ async function openFile(file: File): Promise<void> {
     const read = await readInThread(file, localeOfLang(lang.value))
     lastRead.value = performance.now() - since
     const locale = bookLocaleOf(read.book.locale, lang.value)
-    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]$/i, ''), lossesOf(read.issues), since, firstShownSheet(read.book), read.cached, read.file)
+    const printDocument = read.printData && { ...read.printData, original: file }
+    const issues = printDocument ? read.issues.filter((issue) => issue.code !== 'print'
+      && !(issue.code === 'name' && /^_xlnm\.print_(area|titles)$/i.test(issue.name ?? ''))) : read.issues
+    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]$/i, ''), {
+      lost: lossesOf(issues), since, sheet: firstShownSheet(read.book), cached: read.cached, file: read.file, printDocument,
+    })
   } catch (e) {
     say(t.value.openFailed(errorText(e)))
   } finally {
@@ -163,7 +181,9 @@ async function saveAs(): Promise<void> {
     const snapshot = await b.source.snapshot()
     // Excel saves the sheet on screen as the active one, and opens the file on it
     const sheet = state.value?.sheet
-    const data = await writeInThread(sheet ? { ...snapshot, book: { ...snapshot.book, activeSheet: sheet } } : snapshot)
+    const names = new Set(snapshot.book.sheets.map((entry) => nameKey(entry.name)))
+    const print = b.printDocument?.print.filter((entry) => names.has(nameKey(entry.sheet)))
+    const data = await writeInThread(sheet ? { ...snapshot, book: { ...snapshot.book, activeSheet: sheet } } : snapshot, print)
     download(data, `${name.value.trim().replace(/\.xlsx$/i, '') || t.value.defaultName(created)}.xlsx`)
     lastSave.value = performance.now() - since
   } catch (e) {
@@ -189,11 +209,27 @@ async function applySettings(): Promise<void> {
   if (!b || draftLocale.value === b.source.locale) return
   try {
     const input = await b.source.book()
-    start({ ...input, locale: draftLocale.value }, name.value, b.lost, performance.now(), state.value?.sheet, undefined, b.file)
+    start({ ...input, locale: draftLocale.value }, name.value, {
+      lost: b.lost, sheet: state.value?.sheet, file: b.file, printDocument: b.printDocument,
+    })
   } catch (e) {
     say(t.value.openFailed(errorText(e)))
   }
 }
+
+const printOpen = ref(false)
+const canPrint = computed(() => !!book.value && !busy.value && !saving.value && !newOpen.value && !settingsOpen.value)
+function printPreview(): void {
+  if (canPrint.value) printOpen.value = true
+}
+function printShortcut(event: KeyboardEvent): void {
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'p') return
+  if (!canPrint.value && !printOpen.value) return
+  event.preventDefault()
+  if (!printOpen.value) printPreview()
+}
+onMounted(() => window.addEventListener('keydown', printShortcut, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', printShortcut, true))
 
 // ── focus returns to the grid after the toolbar's number format list took it ──
 function refocus(): void {
@@ -225,6 +261,10 @@ onBeforeUnmount(() => void book.value?.source.close())
       <button type="button" class="spa-btn" data-spa="save" :title="t.saveAs" :aria-label="t.saveAs" :disabled="!book || saving" @click="saveAs">
         <IconSave />
         <span class="spa-label">{{ t.saveAs }}</span>
+      </button>
+      <button type="button" class="spa-btn" data-spa="print" :title="t.print" :aria-label="t.print" :disabled="!canPrint" @click="printPreview">
+        <IconPrint />
+        <span class="spa-label">{{ t.print }}</span>
       </button>
       <label class="spa-name" :title="t.bookName">
         <input v-model="name" class="spa-name-input" :size="Math.min(60, Math.max(12, name.length + 1))" data-spa-name :aria-label="t.bookName" spellcheck="false" autocomplete="off" />
@@ -264,6 +304,16 @@ onBeforeUnmount(() => void book.value?.source.close())
     </footer>
     <div v-if="dragging" class="spa-drop" aria-hidden="true">{{ t.dropHere }}</div>
 
+    <PrintPreview
+      v-if="printOpen && book"
+      :source="book.source"
+      :sheet="state?.sheet"
+      :file-name="name + '.xlsx'"
+      :document="book.printDocument"
+      :lang="lang"
+      :texts="t"
+      @close="printOpen = false"
+    />
     <SpaDialog v-if="newOpen" :title="t.newTitle" @close="newOpen = false">
       <fieldset class="spa-field">
         <legend>{{ t.bookLocale }}</legend>

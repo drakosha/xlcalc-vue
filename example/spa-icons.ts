@@ -17,3 +17,5 @@ export const IconSave = icon(['M12 4v11', 'm7 10 5 5 5-5', 'M5 20h14'])
 export const IconSettings = icon(['M4 7h10', 'M18 7h2', 'M4 17h2', 'M10 17h10', 'M16 5v4', 'M8 15v4'])
 export const IconClose = icon(['M18 6 6 18', 'm6 6 12 12'])
 export const IconWarn = icon(['M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'M12 9v4', 'M12 17h.01'])
+
+export const IconPrint = icon(['M6 8V3h12v5', 'M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v7H6z', 'M18 11h.01'])
