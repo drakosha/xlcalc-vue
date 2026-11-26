@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.53.0 (2026-11-26)
 
 - Built over xlcalc 0.91.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.91.0.
 - `openXls` imports Excel 97–2003, Excel 5 and 95 workbooks and BIFF2 to BIFF4 worksheets, with their print settings on `print: true`. The local and SPA examples open them and save them as XLSX; the SPA print preview uses their page settings.
