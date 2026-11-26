@@ -431,8 +431,10 @@ describe('names over localSource, in the workbook’s locale', () => {
   it('a Refers to that does not parse in the locale is refused with its message', async () => {
     const source = localSource(localBook())
     const w = await mountSheet(source, { locale: source.locale })
+    // the session opens in the background: under load the sheet, and so Define Name, comes later than a few rounds
+    await until(() => cellText(w, 1, 1) !== undefined)
     api(w).defineName()
-    await settle()
+    await until(() => !!$('[data-xs-name-field]'))
     await setInput('[data-xs-name-field]', 'Плохое')
     await setInput('[data-xs-name-refers]', '=СУММ(')
     $<HTMLFormElement>('[data-xs-name-dialog]')!.requestSubmit()
