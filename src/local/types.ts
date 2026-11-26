@@ -62,7 +62,7 @@ export interface LocalSource extends Omit<SheetSource, Given | 'maxCells'>, Requ
   close(): Promise<void>
 }
 
-/** A file read by `openXlsx`: xlcalc's `XlsxRead`, and the file's name for `CELL` and `INFO` when the data was a `File`. */
+/** A file read by `openXlsx`, `openXlsb` or `openXls`: xlcalc's `XlsxRead`, and the file's name for `CELL` and `INFO` when the data was a `File`. */
 export interface OpenedXlsx extends XlsxRead {
   file?: BookFile
 }

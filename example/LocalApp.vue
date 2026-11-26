@@ -4,7 +4,7 @@
 // for the browser check, and the workbook saves back to xlsx under its file's name.
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { SheetView, ruMessages, type SheetViewApi, type SheetViewState } from '../src'
-import { groupIssues, localSource, openXlsb, openXlsx, saveXlsx, type IssueGroup, type LocalSource } from '../src/local'
+import { groupIssues, localSource, openXls, openXlsb, openXlsx, saveXlsx, type IssueGroup, type LocalSource } from '../src/local'
 import type { CalculationMode, CellEntry, EditOptions } from '../src/contract/source'
 import { localBook } from './local-book'
 
@@ -65,11 +65,11 @@ async function openFile(event: Event): Promise<void> {
   if (!file) return
   const since = performance.now()
   try {
-    const open = /\.xlsb$/i.test(file.name) ? openXlsb : openXlsx
+    const open = /\.xlsb$/i.test(file.name) ? openXlsb : /\.xls$/i.test(file.name) ? openXls : openXlsx
     const read = await open(file, { locale: 'ru-RU' })
     const previous = local.value
     local.value = start(localSource(read.book, { calc, session: { cached: read.cached, file: read.file } }), since)
-    fileName.value = file.name.replace(/\.xlsb$/i, '.xlsx')
+    fileName.value = file.name.replace(/\.xlsb?$/i, '.xlsx')
     lost.value = groupIssues(read.issues)
     focus.value = null
     void previous.close()
@@ -99,7 +99,7 @@ const ms = (n: number) => `${Math.round(n)} мс`
         книга {{ ms(timings.built) }} · расчёт {{ timings.ready ? ms(timings.ready) : '…' }}<template v-if="timings.edit"> · правка {{ ms(timings.edit) }}, ячеек {{ timings.changes }}</template>
       </span>
       <span v-if="failed" class="error">{{ failed }}</span>
-      <label class="file">Открыть книгу <input type="file" accept=".xlsx,.xlsb" data-open @change="openFile" /></label>
+      <label class="file">Открыть книгу <input type="file" accept=".xlsx,.xlsb,.xls" data-open @change="openFile" /></label>
       <button type="button" @click="save">Сохранить xlsx</button>
       <button type="button" data-validation @click="sheet?.dataValidation()">Проверка данных…</button>
       <!-- Excel's Formulas > Calculation Options and Calculate Now, through the sheet -->

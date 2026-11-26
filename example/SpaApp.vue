@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// An Excel-like app in the browser over the local source: a new workbook in a chosen language, an XLSX or XLSB file opened from the
+// An Excel-like app in the browser over the local source: a new workbook in a chosen language, an XLSX, XLSB or XLS file opened from the
 // file picker or dropped on the page (in the interface's language when the file specifies none, on its saved active sheet),
 // the formatting toolbar over the sheet with Excel's Format Cells dialog, Save as under the workbook's name, what the file
 // lost, a status bar (reading, calculating, ready) and the workbook's settings. The workbook is calculated in a Web Worker; nothing is sent anywhere.
@@ -139,7 +139,7 @@ async function openFile(file: File): Promise<void> {
     const printDocument = read.printData && { ...read.printData, original: file }
     const issues = printDocument ? read.issues.filter((issue) => issue.code !== 'print'
       && !(issue.code === 'name' && /^_xlnm\.print_(area|titles)$/i.test(issue.name ?? ''))) : read.issues
-    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]$/i, ''), {
+    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]?$/i, ''), {
       lost: lossesOf(issues), since, sheet: firstShownSheet(read.book), cached: read.cached, file: read.file, printDocument,
     })
   } catch (e) {
@@ -257,7 +257,7 @@ onBeforeUnmount(() => void book.value?.source.close())
         <IconOpen />
         <span class="spa-label">{{ t.open }}</span>
       </button>
-      <input ref="picker" class="spa-file" type="file" accept=".xlsx,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" data-spa-file @change="onPick" />
+      <input ref="picker" class="spa-file" type="file" accept=".xlsx,.xlsb,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" data-spa-file @change="onPick" />
       <button type="button" class="spa-btn" data-spa="save" :title="t.saveAs" :aria-label="t.saveAs" :disabled="!book || saving" @click="saveAs">
         <IconSave />
         <span class="spa-label">{{ t.saveAs }}</span>

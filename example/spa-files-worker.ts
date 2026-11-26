@@ -1,8 +1,8 @@
-// The app's file thread (see spa-files.ts): reads an xlsx file and sends the workbook back in slices, or receives a snapshot
+// The app's file thread (see spa-files.ts): reads an xlsx, xlsb or xls file and sends the workbook back in slices, or receives a snapshot
 // in slices and writes it into an xlsx file, whose bytes it transfers. One job per thread.
 import { writeXlsx, type XlsxCached } from 'xlcalc/xlsx'
 import { loadLocale } from '../src/local/locale'
-import { openXlsb, openXlsx } from '../src/local/xlsx'
+import { openXls, openXlsb, openXlsx } from '../src/local/xlsx'
 import { loadTableStyles } from '../src/local/table-styles'
 import { slicesOf, take, withoutCells, type FilePrintData, type FromThread, type ToThread } from './spa-files'
 
@@ -15,7 +15,9 @@ async function run(m: ToThread): Promise<void> {
     const opts = { locale: m.locale }
     const opened = /\.xlsb$/i.test(m.file.name)
       ? await openXlsb(m.file, opts)
-      : await openXlsx(m.file, { ...opts, print: true })
+      : /\.xls$/i.test(m.file.name)
+        ? await openXls(m.file, { ...opts, print: true })
+        : await openXlsx(m.file, { ...opts, print: true })
     const { book, cached, issues, file } = opened
     const { print, printIssues, sheetDefaults } = opened as Partial<FilePrintData>
     const printData = print && printIssues && sheetDefaults ? { print, printIssues, sheetDefaults } : undefined
