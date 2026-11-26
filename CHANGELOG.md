@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.53.0 (2026-11-26)
 
+- Built over xlcalc 0.91.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.91.0.
+- `openXls` imports Excel 97–2003, Excel 5 and 95 workbooks and BIFF2 to BIFF4 worksheets, with their print settings on `print: true`. The local and SPA examples open them and save them as XLSX; the SPA print preview uses their page settings.
+- The local source calculates what 0.91.0 fixes: a scalar `IF` no longer reports a cycle through the branch its condition does not take, `SECOND`, `MINUTE`, `HOUR`, `DAY` and whole-second formats read a moment as Excel does, and `ß` equals `ss` in comparisons, criteria and lookups.
 - The SPA example prints the active sheet or the workbook from a paginated preview, using the XLSX print settings, pictures and notes. Save As carries over the print settings for matching worksheets.
 
 ## 0.52.0 (2026-11-24)

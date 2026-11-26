@@ -54,6 +54,19 @@ export async function openXlsb(data: WorkbookFileData, opts: ReadXlsxOptions = {
   return fileNameOf(await readXlsb(bytes, read), data)
 }
 
+type XlsOptions = ReadXlsxOptions & { print?: boolean }
+
+/** Imports an XLS workbook (Excel 97–2003, Excel 5 and 95, BIFF2 to BIFF4 worksheets), optionally with its print settings. Save it with saveXlsx. */
+export function openXls(data: WorkbookFileData, opts: XlsOptions & { print: true }): Promise<OpenedXlsxWithPrint>
+export function openXls(data: WorkbookFileData, opts?: XlsOptions): Promise<OpenedXlsx>
+export async function openXls(data: WorkbookFileData, opts: XlsOptions = {}): Promise<OpenedXlsx> {
+  const [bytes, read] = await Promise.all([bytesOf(data), readOptions(opts), loadTableStyles()])
+  const result = opts.print
+    ? await (await import('xlcalc/xls/print')).readXlsWithPrint(bytes, read)
+    : await (await import('xlcalc/xls')).readXls(bytes, read)
+  return fileNameOf(result, data)
+}
+
 type SaveOptions = XlsxIssuesOptions & { print?: readonly SheetPrint[] } & (
   | { mode?: 'formulas' | 'values'; over?: undefined; writeValues?: undefined; limits?: undefined; prefixes?: undefined }
   | { over: WorkbookFileData; mode?: undefined } & Pick<WriteKeptOptions, 'writeValues' | 'limits' | 'prefixes'>
