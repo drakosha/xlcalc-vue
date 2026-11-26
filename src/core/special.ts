@@ -13,6 +13,7 @@ import type { Selection } from './selection'
 import { useSheetReads, type SheetState } from './state'
 import { readRegion } from './tables'
 import type { AlertAnswer, SheetAlert } from './validation'
+import { exhaustive } from './exhaustive'
 
 /** The options of Excel's Go To Special the component offers. */
 export type SpecialKind = 'constants' | 'formulas' | 'blanks' | 'currentRegion' | 'lastCell' | 'visible' | 'conditionalFormats' | 'validation'
@@ -24,7 +25,7 @@ export interface SpecialChoice {
   same: boolean
 }
 
-export const SPECIAL_VALUES: SpecialValue[] = ['numbers', 'text', 'logicals', 'errors']
+export const SPECIAL_VALUES: readonly SpecialValue[] = exhaustive<SpecialValue>()(['numbers', 'text', 'logicals', 'errors'])
 
 export interface SpecialDeps {
   ask: (alert: SheetAlert) => Promise<AlertAnswer>

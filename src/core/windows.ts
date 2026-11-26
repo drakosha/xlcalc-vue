@@ -14,6 +14,7 @@ import { rowPx, type Geometry } from './geometry'
 import type { Panes } from './panes'
 import type { SheetState } from './state'
 import type { Viewport } from './viewport'
+import { exhaustive } from './exhaustive'
 
 /** Fetch margins: a window is requested with spare rows and columns, so ordinary scrolling needs no request. */
 const FETCH_ROWS = 120
@@ -105,7 +106,7 @@ function shownStyle(w: SheetWindow, addr: string, look: ConditionalAppearance | 
 
 export function useWindows(s: SheetState, v: Viewport, geo: Geometry, panes?: Panes) {
   const slots: Record<SlotKind, ShallowRef<Slot>> = { body: shallowRef(newSlot()), top: shallowRef(newSlot()), left: shallowRef(newSlot()), corner: shallowRef(newSlot()) }
-  const order: SlotKind[] = ['body', 'top', 'left', 'corner']
+  const order = exhaustive<SlotKind>()(['body', 'top', 'left', 'corner'])
   /** Generation of the workbook and sheet: a response sent before a switch must not overwrite fresh data. */
   let epoch = 0
 

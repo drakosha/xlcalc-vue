@@ -2,10 +2,11 @@
 // sets of its galleries with their default thresholds, and the rule each quick dialog writes.
 import type { BorderLine, ColorScaleFormat, ConditionalFormat, ConditionalStyle, DataBarFormat, IconSetFormat, IconSetName, TimePeriodFormat } from 'xlcalc/contract'
 import type { ColorScalePreset, DataBarColor, QuickRule } from '../contract/conditional'
+import { exhaustive } from './exhaustive'
 
 /** The formats of the quick dialogs' "with" box, in its order; Custom Format follows them. */
 export type StylePreset = 'lightRedDarkRed' | 'yellowDarkYellow' | 'greenDarkGreen' | 'lightRed' | 'redText' | 'redBorder'
-export const STYLE_PRESETS: readonly StylePreset[] = ['lightRedDarkRed', 'yellowDarkYellow', 'greenDarkGreen', 'lightRed', 'redText', 'redBorder']
+export const STYLE_PRESETS: readonly StylePreset[] = exhaustive<StylePreset>()(['lightRedDarkRed', 'yellowDarkYellow', 'greenDarkGreen', 'lightRed', 'redText', 'redBorder'])
 
 const DARK_RED = '#9C0006'
 const RED_LINE: BorderLine = { style: 'thin', color: DARK_RED }

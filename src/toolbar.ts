@@ -5,12 +5,13 @@ import { parseRange, rangeAddress } from 'xlcalc/a1'
 import { stepDecimals } from 'xlcalc/text'
 import type { FormatPatch, SheetSource } from './contract/source'
 import type { SheetViewState, ToolbarGroup } from './contract/view'
+import { exhaustive } from './core/exhaustive'
 
 /**
  * The toolbar's groups in their default order, as `SheetToolbar`'s `items` takes them: a host spreads it to add its buttons.
  * Excel for Windows' order: Undo and Redo (its Quick Access Toolbar), Home's groups, then Insert's, Data's and the PivotTable tabs' commands.
  */
-export const TOOLBAR_GROUPS: readonly ToolbarGroup[] = ['undo', 'formatPainter', 'font', 'fontStyle', 'borders', 'colors', 'verticalAlign', 'orientation', 'align', 'merge', 'number', 'formatCells', 'autoSum', 'autoFilter', 'pivotTable', 'refreshAll', 'pivotAnalyze', 'pivotDesign']
+export const TOOLBAR_GROUPS: readonly ToolbarGroup[] = exhaustive<ToolbarGroup>()(['undo', 'formatPainter', 'font', 'fontStyle', 'borders', 'colors', 'verticalAlign', 'orientation', 'align', 'merge', 'number', 'formatCells', 'autoSum', 'autoFilter', 'pivotTable', 'refreshAll', 'pivotAnalyze', 'pivotDesign'])
 
 /**
  * How many blocks of these widths, from the start, fit on `rows` lines of `room` px, each line filled as a wrapping flex row
@@ -268,7 +269,7 @@ const THIN = { style: 'thin' } as const
 
 /** The edges of a selection that Excel's Border tab draws on: its outline and the lines inside it, horizontal and vertical. */
 export type BorderEdge = 'top' | 'bottom' | 'left' | 'right' | 'insideH' | 'insideV'
-export const BORDER_EDGES: readonly BorderEdge[] = ['top', 'bottom', 'left', 'right', 'insideH', 'insideV']
+export const BORDER_EDGES: readonly BorderEdge[] = exhaustive<BorderEdge>()(['top', 'bottom', 'left', 'right', 'insideH', 'insideV'])
 /** Lines on edges: a line, or null to remove the edge's line. */
 export type EdgeLines = Partial<Record<BorderEdge, BorderLine | null>>
 

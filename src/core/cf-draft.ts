@@ -4,23 +4,24 @@ import type { ConditionalFormat, ConditionalStyle, ConditionalValue, IconSetName
 import type { Entry } from '../entry'
 import { boxFormula, hasRelative, scanOf, textRuleFormula } from './cf-formula'
 import { DATA_BAR_COLORS, iconCount, iconSetRule } from './cf-presets'
+import { exhaustive } from './exhaustive'
 
 export type RuleKind = 'values' | 'contain' | 'rank' | 'average' | 'unique' | 'formula'
 /** The rule types in the order of Excel's list. */
-export const RULE_KINDS: readonly RuleKind[] = ['values', 'contain', 'rank', 'average', 'unique', 'formula']
+export const RULE_KINDS: readonly RuleKind[] = exhaustive<RuleKind>()(['values', 'contain', 'rank', 'average', 'unique', 'formula'])
 export type ValuesStyle = 'scale2' | 'scale3' | 'dataBar' | 'iconSet'
-export const VALUES_STYLES: readonly ValuesStyle[] = ['scale2', 'scale3', 'dataBar', 'iconSet']
+export const VALUES_STYLES: readonly ValuesStyle[] = exhaustive<ValuesStyle>()(['scale2', 'scale3', 'dataBar', 'iconSet'])
 export type ContainKind = 'cellValue' | 'text' | 'dates' | 'blanks' | 'noBlanks' | 'errors' | 'noErrors'
-export const CONTAIN_KINDS: readonly ContainKind[] = ['cellValue', 'text', 'dates', 'blanks', 'noBlanks', 'errors', 'noErrors']
+export const CONTAIN_KINDS: readonly ContainKind[] = exhaustive<ContainKind>()(['cellValue', 'text', 'dates', 'blanks', 'noBlanks', 'errors', 'noErrors'])
 export type Operator = CellIsFormat['operator']
-export const OPERATORS: readonly Operator[] = ['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual']
+export const OPERATORS: readonly Operator[] = exhaustive<Operator>()(['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual'])
 export type TextOp = TextFormat['type']
-export const TEXT_OPS: readonly TextOp[] = ['containsText', 'notContainsText', 'beginsWith', 'endsWith']
+export const TEXT_OPS: readonly TextOp[] = exhaustive<TextOp>()(['containsText', 'notContainsText', 'beginsWith', 'endsWith'])
 export type Period = TimePeriodFormat['period']
 /** The periods in the order of Excel's list. */
-export const PERIODS: readonly Period[] = ['yesterday', 'today', 'tomorrow', 'last7Days', 'lastWeek', 'thisWeek', 'nextWeek', 'lastMonth', 'thisMonth', 'nextMonth']
+export const PERIODS: readonly Period[] = exhaustive<Period>()(['yesterday', 'today', 'tomorrow', 'last7Days', 'lastWeek', 'thisWeek', 'nextWeek', 'lastMonth', 'thisMonth', 'nextMonth'])
 export type AverageKind = 'above' | 'below' | 'equalAbove' | 'equalBelow' | 'std1Above' | 'std2Above' | 'std3Above' | 'std1Below' | 'std2Below' | 'std3Below'
-export const AVERAGE_KINDS: readonly AverageKind[] = ['above', 'below', 'equalAbove', 'equalBelow', 'std1Above', 'std2Above', 'std3Above', 'std1Below', 'std2Below', 'std3Below']
+export const AVERAGE_KINDS: readonly AverageKind[] = exhaustive<AverageKind>()(['above', 'below', 'equalAbove', 'equalBelow', 'std1Above', 'std2Above', 'std3Above', 'std1Below', 'std2Below', 'std3Below'])
 export type ValueType = ConditionalValue['type']
 /** The threshold types each box offers: a scale's lowest and highest point, its midpoint, a data bar's bounds, an icon's threshold. */
 export const LOW_TYPES: readonly ValueType[] = ['min', 'num', 'percent', 'formula', 'percentile']
@@ -30,11 +31,11 @@ export const BAR_LOW_TYPES: readonly ValueType[] = ['autoMin', 'min', 'num', 'pe
 export const BAR_HIGH_TYPES: readonly ValueType[] = ['autoMax', 'max', 'num', 'percent', 'formula', 'percentile']
 export const ICON_TYPES: readonly ValueType[] = ['num', 'percent', 'formula', 'percentile']
 /** Excel's icon sets in the order of its Icon Style list. */
-export const ICON_SETS: readonly IconSetName[] = [
+export const ICON_SETS: readonly IconSetName[] = exhaustive<IconSetName>()([
   '3Arrows', '3ArrowsGray', '3Triangles', '4Arrows', '4ArrowsGray', '5Arrows', '5ArrowsGray',
   '3TrafficLights1', '3TrafficLights2', '3Signs', '4TrafficLights', '4RedToBlack',
   '3Symbols', '3Symbols2', '3Flags', '3Stars', '4Rating', '5Quarters', '5Rating', '5Boxes',
-]
+])
 
 export interface PointDraft {
   type: ValueType
