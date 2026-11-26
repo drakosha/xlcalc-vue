@@ -15,7 +15,7 @@ const before = computed(() => ol.outline.value && !(props.axis === 'rows' ? ol.o
 </script>
 
 <template>
-  <th :class="['xs-ol', `xs-ol-${axis}`, before ? 'xs-ol-before' : '']" @click="ol.tap">
+  <th role="gridcell" :class="['xs-ol', `xs-ol-${axis}`, before ? 'xs-ol-before' : '']" @click="ol.tap">
     <span v-for="mk in marks" :key="mk.level" class="xs-ol-mark" :style="{ '--xs-ol-at': ol.at(mk.level) + 'px' }">
       <span v-if="mk.bracket" class="xs-ol-line"></span>
       <span v-if="mk.bracket === 'start'" class="xs-ol-tick"></span>

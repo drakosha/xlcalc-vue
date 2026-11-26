@@ -33,7 +33,21 @@ export interface MergeSpan {
 export type ContentKind = 'text' | 'fill' | 'overflow' | 'href' | 'place' | 'host' | 'dead' | 'icon'
 
 export interface CellView {
-  attrs: { class: string[]; style: Record<string, string>; title: string; rowspan?: number; colspan?: number; 'data-cell': string }
+  attrs: {
+    class: string[]
+    style: Record<string, string>
+    title: string
+    rowspan?: number
+    colspan?: number
+    'data-cell': string
+    /** The grid's cell for a screen reader: its column counted after the row numbers, and whether the selection holds it. */
+    role: 'gridcell'
+    'aria-colindex': number
+    'aria-selected': 'true' | 'false'
+    'aria-readonly'?: 'true'
+  }
+  /** The active cell, which the grid names as its active descendant. */
+  active: boolean
   box: { class: string[]; style: Record<string, string> }
   kind: ContentKind
   text: string
@@ -515,7 +529,17 @@ export function useCellView(
     }
 
     const view: CellView = {
-      attrs: { class: cls, style: css, title: rowLink ? m.openRow : titleParts.filter(Boolean).join('\n\n'), 'data-cell': `${r}:${c}` },
+      attrs: {
+        class: cls,
+        style: css,
+        title: rowLink ? m.openRow : titleParts.filter(Boolean).join('\n\n'),
+        'data-cell': `${r}:${c}`,
+        role: 'gridcell',
+        'aria-colindex': c + 1,
+        'aria-selected': active || inSel || inArea ? 'true' : 'false',
+        ...(lock !== null ? { 'aria-readonly': 'true' as const } : {}),
+      },
+      active,
       box,
       kind: 'text',
       text: shownText,
