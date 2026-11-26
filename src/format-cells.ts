@@ -5,21 +5,22 @@ import { parseRange } from 'xlcalc/a1'
 import { codeRefused } from './number-formats'
 import type { SheetFormatPatch, SheetViewState } from './contract/view'
 import { BORDER_EDGES, edgePatches, edgesOf, INDENTED, parseFontSize, sameLine, upperColour, type BorderEdge, type EdgeLines } from './toolbar'
+import { exhaustive } from './core/exhaustive'
 
 /** The tabs named by `fmtTab`; Protection, the last, has its own text. */
 export const FORMAT_TABS = ['number', 'alignment', 'font', 'border', 'fill'] as const
 
 type Horizontal = NonNullable<AlignmentStyle['horizontal']>
 type Vertical = NonNullable<AlignmentStyle['vertical']>
-export const HORIZONTALS: readonly Horizontal[] = ['general', 'left', 'center', 'right', 'fill', 'justify', 'centerContinuous', 'distributed']
-export const VERTICALS: readonly Vertical[] = ['top', 'center', 'bottom', 'justify', 'distributed']
+export const HORIZONTALS: readonly Horizontal[] = exhaustive<Horizontal>()(['general', 'left', 'center', 'right', 'fill', 'justify', 'centerContinuous', 'distributed'])
+export const VERTICALS: readonly Vertical[] = exhaustive<Vertical>()(['top', 'center', 'bottom', 'justify', 'distributed'])
 /** The line styles Excel's Border tab offers, in the order of its list. */
-export const LINE_STYLES: readonly BorderLine['style'][] = ['hair', 'dotted', 'dashDotDot', 'dashDot', 'dashed', 'thin', 'mediumDashDotDot', 'slantDashDot', 'mediumDashDot', 'mediumDashed', 'medium', 'thick', 'double']
+export const LINE_STYLES: readonly BorderLine['style'][] = exhaustive<BorderLine['style']>()(['hair', 'dotted', 'dashDotDot', 'dashDot', 'dashed', 'thin', 'mediumDashDotDot', 'slantDashDot', 'mediumDashDot', 'mediumDashed', 'medium', 'thick', 'double'])
 type FontStyleKind = 'regular' | 'italic' | 'bold' | 'boldItalic'
 type Underline = 'none' | NonNullable<FontStyle['underline']>
 /** The font styles and underlines in the order of Excel's lists. */
-export const FONT_STYLES: readonly FontStyleKind[] = ['regular', 'italic', 'bold', 'boldItalic']
-export const UNDERLINES: readonly Underline[] = ['none', 'single', 'double']
+export const FONT_STYLES: readonly FontStyleKind[] = exhaustive<FontStyleKind>()(['regular', 'italic', 'bold', 'boldItalic'])
+export const UNDERLINES: readonly Underline[] = exhaustive<Underline>()(['none', 'single', 'double'])
 
 /** The dialog's inputs; text inputs hold what is typed until OK parses them. */
 export interface FormatDraft {

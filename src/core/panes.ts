@@ -9,6 +9,7 @@ import type { Geometry } from './geometry'
 import type { SheetState } from './state'
 import { scrolledArea, type Viewport } from './viewport'
 import type { Need, SlotKind } from './windows'
+import { exhaustive } from './exhaustive'
 
 /** Excel's panes in its order (`Panes(1)` to `Panes(4)`): top left, top right, bottom left, bottom right. */
 export type PaneId = 0 | 1 | 2 | 3
@@ -18,7 +19,7 @@ export const rowGroup = (p: PaneId): 0 | 1 => (p >> 1) as 0 | 1
 export const colGroup = (p: PaneId): 0 | 1 => (p & 1) as 0 | 1
 const paneAt = (rg: number, cg: number): PaneId => (rg * 2 + cg) as PaneId
 /** The data window each pane reads into. */
-const SLOTS: readonly SlotKind[] = ['corner', 'top', 'left', 'body']
+const SLOTS: readonly SlotKind[] = exhaustive<SlotKind>()(['corner', 'top', 'left', 'body'])
 
 /** Points in a CSS pixel: the file's split lines are points on the screen. */
 export const PT = 0.75

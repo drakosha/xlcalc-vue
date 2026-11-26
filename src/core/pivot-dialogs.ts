@@ -17,14 +17,15 @@ import type { Pivots } from './pivots'
 import type { Protection } from './protection'
 import type { Selection } from './selection'
 import { useSheetReads, type SheetState } from './state'
+import { exhaustive } from './exhaustive'
 
 /** The calculations of Show Values As that take a base field, and those of them that take a base item too. */
 export const BASE_FIELD = new Set<PivotShowAs>(['percent', 'percentOfParent', 'difference', 'percentDiff', 'runTotal', 'percentOfRunningTotal', 'rankAscending', 'rankDescending'])
 export const BASE_ITEM = new Set<PivotShowAs>(['percent', 'difference', 'percentDiff'])
 /** Show Values As's list in Excel's order. */
-export const SHOW_AS: readonly PivotShowAs[] = ['normal', 'percentOfTotal', 'percentOfColumn', 'percentOfRow', 'percent', 'percentOfParentRow', 'percentOfParentColumn', 'percentOfParent', 'difference', 'percentDiff', 'runTotal', 'percentOfRunningTotal', 'rankAscending', 'rankDescending', 'index']
+export const SHOW_AS: readonly PivotShowAs[] = exhaustive<PivotShowAs>()(['normal', 'percentOfTotal', 'percentOfColumn', 'percentOfRow', 'percent', 'percentOfParentRow', 'percentOfParentColumn', 'percentOfParent', 'difference', 'percentDiff', 'runTotal', 'percentOfRunningTotal', 'rankAscending', 'rankDescending', 'index'])
 /** The Grouping dialog's By list, finest first, as Excel lists it. */
-export const PERIODS: readonly Exclude<PivotGroupBy, 'numbers'>[] = ['seconds', 'minutes', 'hours', 'days', 'months', 'quarters', 'years']
+export const PERIODS: readonly Exclude<PivotGroupBy, 'numbers'>[] = exhaustive<Exclude<PivotGroupBy, 'numbers'>>()(['seconds', 'minutes', 'hours', 'days', 'months', 'quarters', 'years'])
 /** The most selected cells whose items Group and Hide Selected Items read. */
 const MAX_PICKED = 2000
 

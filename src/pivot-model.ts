@@ -4,6 +4,7 @@ import type { PivotDataField, PivotFieldPatch, PivotFilter, PivotFilterType, Piv
 import type { PivotCompare } from './contract/messages'
 import type { PivotAxis, SheetPivotCell, SheetPivotCells, SheetPivotTable } from './contract/source'
 import type { PivotDesignChange } from './contract/view'
+import { exhaustive } from './core/exhaustive'
 
 /** A PivotTable the dialogs act on: its sheet and name, its definition and what its cells show. */
 export interface PivotTarget {
@@ -14,7 +15,7 @@ export interface PivotTarget {
 }
 
 /** Excel's 11 functions in the order of Summarize Values By's list. */
-export const PIVOT_FUNCTIONS: readonly PivotFunction[] = ['sum', 'count', 'average', 'max', 'min', 'product', 'countNums', 'stdDev', 'stdDevp', 'var', 'varp']
+export const PIVOT_FUNCTIONS: readonly PivotFunction[] = exhaustive<PivotFunction>()(['sum', 'count', 'average', 'max', 'min', 'product', 'countNums', 'stdDev', 'stdDevp', 'var', 'varp'])
 
 /** A field's name on the PivotTable: its own, or its cache field's. */
 /** A cell's cache field, none for Σ Values (`values`) or a cell of no field. */

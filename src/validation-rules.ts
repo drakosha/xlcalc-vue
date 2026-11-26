@@ -5,17 +5,18 @@ import type { CellPosition, CellRect, DataValidation, Locale, ScanOptions, Valid
 import type { Entry } from './entry'
 import { shiftFormula } from './formula-shift'
 import { rectMinus } from './rect'
+import { exhaustive } from './core/exhaustive'
 
 /** The types in the order of Excel's Allow box, and the comparisons of its Data box. */
-export const VALIDATION_TYPES: readonly ValidationType[] = ['any', 'whole', 'decimal', 'list', 'date', 'time', 'textLength', 'custom']
-export const VALIDATION_OPERATORS: readonly ValidationOperator[] = ['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual']
+export const VALIDATION_TYPES: readonly ValidationType[] = exhaustive<ValidationType>()(['any', 'whole', 'decimal', 'list', 'date', 'time', 'textLength', 'custom'])
+export const VALIDATION_OPERATORS: readonly ValidationOperator[] = exhaustive<ValidationOperator>()(['between', 'notBetween', 'equal', 'notEqual', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual'])
 /** Excel's limits on a rule's texts: the input message's title and text, the error alert's title and text. */
 export const VALIDATION_LIMITS = { promptTitle: 32, prompt: 255, errorTitle: 32, error: 225 } as const
 
 /** The boxes of the Settings tab, as Excel names them by the type and the comparison. */
 export type ValidationBox = 'min' | 'max' | 'value' | 'length' | 'start' | 'end' | 'date' | 'startTime' | 'endTime' | 'time' | 'source' | 'formula'
 export type ValidationTab = 'settings' | 'input' | 'error'
-export const VALIDATION_TABS: readonly ValidationTab[] = ['settings', 'input', 'error']
+export const VALIDATION_TABS: readonly ValidationTab[] = exhaustive<ValidationTab>()(['settings', 'input', 'error'])
 
 /** The dialog's inputs; the boxes hold what is typed until OK reads them. */
 export interface ValidationDraft {
