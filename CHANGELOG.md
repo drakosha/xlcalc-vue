@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The grid follows the ARIA grid pattern for screen readers: `role="grid"` with the active cell as its `aria-activedescendant`, column and row headers, `aria-selected` on selected cells, and row and column indexes and counts. Resize grips and off-screen spacers are hidden from the accessibility tree.
+
 ## 0.53.0 (2026-11-26)
 
 - Built over xlcalc 0.91.0. Breaking for local hosts: the optional `xlcalc` peer minimum is now 0.91.0.

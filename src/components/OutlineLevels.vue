@@ -13,7 +13,7 @@ const count = computed(() => (props.axis === 'rows' ? ctx.v.outlineSlots.value.r
 </script>
 
 <template>
-  <th :class="['xs-ol-levels', `xs-ol-levels-${axis}`]" @click="ol.tap">
+  <th role="gridcell" :class="['xs-ol-levels', `xs-ol-levels-${axis}`]" @click="ol.tap">
     <button
       v-for="k in count"
       :key="k"

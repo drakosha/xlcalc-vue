@@ -78,6 +78,10 @@ When the source rejects a formula as `invalid` (on Enter, Tab, Ctrl+Enter, the f
 
 When the outcome carries `correction`, the formula Excel suggests for an unclosed formula (`=(1+2` corrected to `=(1+2)`), the sheet shows Excel's dialog instead: "We found a typo in your formula and tried to correct it to: =(1+2). Would you like to accept this correction?" with Yes, the default, and No (`SheetMessages`' `typoFound`, `validationYes`, `validationNo`). Yes sends the same call again with the correction, an edit or a Ctrl+Enter fill, and the selection moves as the key that entered it moves it (down after Enter, right after Tab, the range kept after Ctrl+Enter). No, or Esc, shows Excel's message "This formula is missing an opening or closing parenthesis." with OK (`missingParenthesis`), after which the editor reopens with the typed text and the caret at the error. The sheet never corrects a formula on its own: the correction comes only from the source.
 
+## Screen readers
+
+The sheet follows the ARIA grid pattern. Focus stays on the grid (`role="grid"`, named after the sheet), and `aria-activedescendant` points to the active cell, so a screen reader announces each cell the keys move to without the grid moving focus. Cells are `gridcell`s with `aria-selected` for the selection and `aria-readonly` for a locked cell on a protected sheet. The column letters are `columnheader`s and the row numbers `rowheader`s, so a cell is read with its column and row. `aria-rowindex`, `aria-colindex`, `aria-rowcount` and `aria-colcount` give the cell's place among all rows and columns, counting the header row and the row numbers as the first; the rows scrolled out of view are not drawn. A read-only sheet has `aria-readonly`. The spacers for what is off screen and the resize grips are hidden from screen readers; the outline bars' buttons stay available. Each pane of a split window is a grid of its own.
+
 ## What the optional source methods enable
 
 The source's other optional methods enable the following:

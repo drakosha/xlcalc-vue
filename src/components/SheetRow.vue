@@ -16,6 +16,8 @@ const props = defineProps<{
   frozen: boolean
   /** Drawn columns, a spacer's with c = 0. */
   cols: readonly { key: string; c: number }[]
+  /** The id the active cell takes, which its grid names as its active descendant. */
+  activeId: string
 }>()
 const emit = defineEmits<{
   /** A click on the row number: selects the row, extended with Shift. */
@@ -58,14 +60,16 @@ const cells = computed(() => {
   return out
 })
 /** A spacer's cell: sticky in a frozen row. */
-const spacer = computed(() => (props.frozen ? { class: 'xs-fz-row', style: { top: v.stickyTop(props.d) } } : {}))
+const spacer = computed(() => ({ 'aria-hidden': true, ...(props.frozen ? { class: 'xs-fz-row', style: { top: v.stickyTop(props.d) } } : {}) }))
 </script>
 
 <template>
-  <tr :style="{ height: state.height + 'px' }">
+  <tr role="row" :aria-rowindex="d + 1" :style="{ height: state.height + 'px' }">
     <OutlineCell v-if="v.barW.value" axis="rows" :line="r" :class="frozen ? 'xs-ol-fz' : ''" :style="frozen ? { top: v.stickyTop(d) } : undefined" />
     <th
       v-if="v.showNums.value"
+      role="rowheader"
+      aria-colindex="1"
       :class="['xs-num', frozen ? 'xs-fz-corner' : '', state.sel ? 'xs-on' : '', d === freezeRows ? 'xs-fz-edge-b' : '']"
       :style="frozen ? { top: v.stickyTop(d) } : undefined"
       :title="m.selectRow"
@@ -77,6 +81,7 @@ const spacer = computed(() => (props.frozen ? { class: 'xs-fz-row', style: { top
       </div>
       <span
         v-if="ctx.rowsResizable.value"
+        aria-hidden="true"
         class="xs-grip xs-grip-row"
         :title="m.resizeRow"
         @pointerdown="ctx.startRowResize($event, r)"
@@ -88,7 +93,7 @@ const spacer = computed(() => (props.frozen ? { class: 'xs-fz-row', style: { top
       ></span>
     </th>
     <!-- a cell whose view is the same object as before is not patched: its view represents everything it draws -->
-    <td v-for="{ key, c, cv } in cells" :key="key" v-memo="[cv, cv ? m : spacer]" v-bind="cv ? cv.attrs : spacer">
+    <td v-for="{ key, c, cv } in cells" :key="key" v-memo="[cv, cv ? m : spacer]" v-bind="cv ? cv.attrs : spacer" :id="cv?.active ? activeId : undefined">
       <template v-if="cv">
         <div :class="cv.box.class" :style="cv.box.style">
           <CfIcon v-if="cv.icon" :icon="cv.icon" />

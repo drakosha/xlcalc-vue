@@ -2,7 +2,7 @@
 // The grid: a real <table> with sticky column letters and row numbers, Excel's outline bars next to them, frozen panes,
 // spacers for what is off screen, the marks over the cells (the copy border, the fill handle, the tracer arrows) and the in-cell editor.
 // A split window draws one for each pane, scrolled apart; the active pane has the editor and the boxes over the active cell.
-import { computed, onMounted, provide } from 'vue'
+import { computed, onMounted, provide, useId } from 'vue'
 import { colLetters } from 'xlcalc/a1'
 import AutoFilterButtons from './AutoFilterButtons.vue'
 import PivotButtons from './PivotButtons.vue'
@@ -67,6 +67,25 @@ const empty = computed(() => ctx.rowCount.value === 0 || ctx.colCount.value === 
 const freezeCols = computed(() => ctx.sheet.value?.freeze?.cols ?? 0)
 const headLabel = (c: number) => ctx.sheet.value?.columns?.[c - 1]?.title ?? colLetters(c)
 const colOn = (c: number) => !!sel.selRect.value && c >= sel.selRect.value.left && c <= sel.selRect.value.right
+
+/** The pane's active cell id; the grid names it as its active descendant while the cell is drawn, so a screen reader follows the active cell as focus stays on the grid. */
+const activeId = `${useId()}-active`
+const activeDrawn = computed(() => {
+  const a = ctx.selected.value
+  if (!a) return false
+  const d = ctx.indexOf(a.row)
+  return rows.value.some((x) => !x.pad && x.d === d) && cols.value.some((k) => k.c === a.col)
+})
+/** Rows and columns for a screen reader: the header row and the row numbers count as the first. */
+const gridAria = computed(() => ({
+  role: 'grid',
+  'aria-label': ctx.sheetName.value,
+  'aria-rowcount': ctx.rowCount.value + 1,
+  'aria-colcount': ctx.colCount.value + 1,
+  'aria-multiselectable': true,
+  ...(ctx.editable.value ? {} : { 'aria-readonly': true }),
+  ...(activeDrawn.value ? { 'aria-activedescendant': activeId } : {}),
+}))
 
 /** The active cell (an entire merged range) in the scroller's content coordinates, for its rule's dropdown and input message. */
 const activeBox = computed(() => {
@@ -206,6 +225,7 @@ const zoomStyle = computed(() => (ctx.zoom.value !== 1 ? { zoom: String(ctx.zoom
     :ref="setScroller"
     :class="['xs-scroller', { 'xs-painting': ctx.painter.mode.value, 'xs-pane-scroller': pane !== undefined, 'xs-pane-active': pane !== undefined && active }]"
     :tabindex="active ? 0 : -1"
+    v-bind="ctx.sheet.value && !empty ? gridAria : {}"
     :data-xs-pane="pane"
     @scroll.passive="onScroll"
     @pointerdown.capture="onPress"
@@ -234,18 +254,18 @@ const zoomStyle = computed(() => (ctx.zoom.value !== 1 ? { zoom: String(ctx.zoom
     <p v-if="empty && ctx.sheet.value && active" class="xs-empty">{{ m.empty }}</p>
     <!-- Excel's zoom: the content is drawn under CSS zoom in its unzoomed pixels; the page's pixels (pointers, rectangles) are zoomed ones. -->
     <div class="xs-zoom" :style="zoomStyle">
-      <table v-if="ctx.sheet.value && !empty" :class="['xs-table', ctx.sheet.value.gridlines === false ? 'xs-nogrid' : '']" :style="tableStyle">
+      <table v-if="ctx.sheet.value && !empty" role="presentation" :class="['xs-table', ctx.sheet.value.gridlines === false ? 'xs-nogrid' : '']" :style="tableStyle">
         <colgroup>
           <col v-if="v.barW.value" :style="{ width: v.barW.value + 'px' }" />
           <col v-if="v.showNums.value" :style="{ width: v.numW.value + 'px' }" />
           <col v-for="k in cols" :key="k.key" :style="{ width: k.w + 'px' }" />
         </colgroup>
-        <thead>
-          <tr v-if="v.barH.value" class="xs-ol-head" :style="{ height: v.barH.value + 'px' }">
-            <th v-if="v.barW.value && (v.showNums.value || !v.showHeads.value)" class="xs-ol-corner"></th>
+        <thead role="rowgroup">
+          <tr v-if="v.barH.value" role="row" class="xs-ol-head" :style="{ height: v.barH.value + 'px' }">
+            <th v-if="v.barW.value && (v.showNums.value || !v.showHeads.value)" class="xs-ol-corner" aria-hidden="true"></th>
             <OutlineLevels v-if="v.showHeads.value && (v.barW.value || v.showNums.value)" axis="columns" :class="v.showNums.value ? 'xs-ol-over-nums' : ''" />
             <template v-for="k in cols" :key="k.key">
-              <th v-if="k.c === 0" class="xs-ol xs-ol-columns"></th>
+              <th v-if="k.c === 0" class="xs-ol xs-ol-columns" aria-hidden="true"></th>
               <OutlineCell
                 v-else
                 axis="columns"
@@ -255,13 +275,15 @@ const zoomStyle = computed(() => (ctx.zoom.value !== 1 ? { zoom: String(ctx.zoom
               />
             </template>
           </tr>
-          <tr v-if="v.headRow.value">
+          <tr v-if="v.headRow.value" role="row" aria-rowindex="1">
             <OutlineLevels v-if="v.barW.value" axis="rows" />
-            <th v-if="v.showNums.value" class="xs-corner" :title="m.selectAll" @click="sel.selectAll()"></th>
+            <th v-if="v.showNums.value" role="columnheader" aria-colindex="1" class="xs-corner" :title="m.selectAll" @click="sel.selectAll()"></th>
             <template v-for="k in cols" :key="k.key">
-              <th v-if="k.c === 0" class="xs-head"></th>
+              <th v-if="k.c === 0" class="xs-head" aria-hidden="true"></th>
               <th
                 v-else
+                role="columnheader"
+                :aria-colindex="k.c + 1"
                 :class="[
                   'xs-head',
                   k.c <= v.frozenCols.value ? 'xs-fz-col' : '',
@@ -291,6 +313,7 @@ const zoomStyle = computed(() => (ctx.zoom.value !== 1 ? { zoom: String(ctx.zoom
                   <IconFilter />
                 </button>
                 <span
+                  aria-hidden="true"
                   class="xs-grip"
                   :title="ctx.fitsOnEdge.value ? m.resizeFit : m.resize"
                   @pointerdown="ctx.startResize($event, k.c)"
@@ -304,22 +327,24 @@ const zoomStyle = computed(() => (ctx.zoom.value !== 1 ? { zoom: String(ctx.zoom
             </template>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           <template v-for="row in rows" :key="row.key">
-            <tr v-if="row.pad" class="xs-spacer" :style="{ height: row.pad + 'px' }">
+            <tr v-if="row.pad" class="xs-spacer" aria-hidden="true" :style="{ height: row.pad + 'px' }">
               <td :colspan="span"></td>
             </tr>
-            <SheetRow v-else :d="row.d" :r="row.r" :frozen="row.frozen" :cols="rowCols" @pick="(r, extend) => pickLine('rows', r, extend)" />
+            <SheetRow v-else :d="row.d" :r="row.r" :frozen="row.frozen" :cols="rowCols" :active-id="activeId" @pick="(r, extend) => pickLine('rows', r, extend)" />
           </template>
         </tbody>
-        <tfoot v-if="list.totals.value">
-          <tr>
-            <th v-if="v.barW.value" class="xs-total xs-total-bar"></th>
-            <th v-if="v.showNums.value" class="xs-total xs-total-num"></th>
+        <tfoot v-if="list.totals.value" role="rowgroup">
+          <tr role="row">
+            <th v-if="v.barW.value" class="xs-total xs-total-bar" aria-hidden="true"></th>
+            <th v-if="v.showNums.value" class="xs-total xs-total-num" aria-hidden="true"></th>
             <template v-for="k in cols" :key="k.key">
-              <td v-if="k.c === 0" class="xs-total"></td>
+              <td v-if="k.c === 0" class="xs-total" aria-hidden="true"></td>
               <td
                 v-else
+                role="gridcell"
+                :aria-colindex="k.c + 1"
                 :class="['xs-total', k.c <= v.frozenCols.value ? 'xs-fz-col' : '', k.c === freezeCols ? 'xs-fz-edge-r' : '']"
                 :style="{ ...(k.c <= v.frozenCols.value ? { left: v.stickyLeft(k.c) } : {}), ...(list.alignOf(k.c) ? { textAlign: list.alignOf(k.c) } : {}) }"
                 :data-col="k.c"
