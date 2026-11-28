@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.54.0 (2026-11-28)
 
 - The grid follows the ARIA grid pattern for screen readers: `role="grid"` with the active cell as its `aria-activedescendant`, column and row headers, `aria-selected` on selected cells, and row and column indexes and counts. Resize grips and off-screen spacers are hidden from the accessibility tree.
 
