@@ -5,4 +5,4 @@ export { openXlsx, openXlsb, openXls, saveXlsx, groupIssues, type IssueGroup, ty
 export { layoutWorkbookPrint, openXlsxDrawings } from './print'
 export { openXlsxCharts } from './charts'
 export { openCsv, saveCsv } from './csv'
-export type { LocalSource, LocalSourceOptions, OpenedXlsx, OpenedXlsxWithPrint, WorkbookFileData, WorkbookPrintOptions } from './types'
+export type { LocalSource, LocalSourceOptions, OpenedXlsx, WorkbookFileData, WorkbookPrintOptions } from './types'

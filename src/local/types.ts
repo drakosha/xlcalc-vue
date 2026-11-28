@@ -2,7 +2,7 @@
 import type { AsyncSessionOptions, BookFile, BookInput, BookSnapshot, Calc, CalcPoolOptions, ExternalBook, SessionHistory } from 'xlcalc'
 import type { XlsxRead } from 'xlcalc/xlsx'
 import type { ChartValueReader, XlsxChart } from 'xlcalc/xlsx/charts'
-import type { PrintSheetDefaults, PrintSize, PrintTarget, PrintWorkbookOptions, SheetPrint, XlsxPrintRead } from 'xlcalc/xlsx/print'
+import type { PrintSize, PrintTarget, PrintWorkbookOptions, SheetPrint } from 'xlcalc/xlsx/print'
 import type { EditOutcome, SheetSource } from '../contract/source'
 import type { SpellChecker } from '../contract/workbook'
 
@@ -70,14 +70,8 @@ export interface OpenedXlsx extends XlsxRead {
 /** A browser file or its bytes. */
 export type WorkbookFileData = Blob | ArrayBuffer | Uint8Array
 
-/** The workbook and its print metadata, along with the original file name if available. */
-export interface OpenedXlsxWithPrint extends XlsxPrintRead {
-  file?: BookFile
-}
-
 /** Settings for a workbook print job, with the device's effective target if the host has one. */
 export interface WorkbookPrintOptions extends PrintWorkbookOptions {
-  sheetDefaults?: readonly PrintSheetDefaults[]
   /** Worksheet names to print, in workbook order. The default is all visible worksheets. */
   sheets?: readonly string[]
   fallbackPaper?: PrintSize

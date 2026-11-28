@@ -69,7 +69,7 @@ async function openFile(event: Event): Promise<void> {
     const read = await open(file, { locale: 'ru-RU' })
     const previous = local.value
     local.value = start(localSource(read.book, { calc, session: { cached: read.cached, file: read.file } }), since)
-    fileName.value = file.name.replace(/\.xlsb?$/i, '.xlsx')
+    fileName.value = file.name.replace(/\.xls[bm]?$/i, '.xlsx')
     lost.value = groupIssues(read.issues)
     focus.value = null
     void previous.close()
@@ -99,7 +99,7 @@ const ms = (n: number) => `${Math.round(n)} мс`
         книга {{ ms(timings.built) }} · расчёт {{ timings.ready ? ms(timings.ready) : '…' }}<template v-if="timings.edit"> · правка {{ ms(timings.edit) }}, ячеек {{ timings.changes }}</template>
       </span>
       <span v-if="failed" class="error">{{ failed }}</span>
-      <label class="file">Открыть книгу <input type="file" accept=".xlsx,.xlsb,.xls" data-open @change="openFile" /></label>
+      <label class="file">Открыть книгу <input type="file" accept=".xlsx,.xlsm,.xlsb,.xls" data-open @change="openFile" /></label>
       <button type="button" @click="save">Сохранить xlsx</button>
       <button type="button" data-validation @click="sheet?.dataValidation()">Проверка данных…</button>
       <!-- Excel's Formulas > Calculation Options and Calculate Now, through the sheet -->

@@ -2,9 +2,8 @@
 import type { Locale } from 'xlcalc'
 import type { ReadXlsxOptions, XlsxIssue, XlsxWritten } from 'xlcalc/xlsx'
 import type { WriteKeptOptions } from 'xlcalc/xlsx/keep'
-import type { SheetPrint } from 'xlcalc/xlsx/print'
 import { loadLocale } from './locale'
-import type { LocalSource, OpenedXlsx, OpenedXlsxWithPrint, WorkbookFileData } from './types'
+import type { LocalSource, OpenedXlsx, WorkbookFileData } from './types'
 import { loadTableStyles } from './table-styles'
 
 /** The language of the issue messages: a tag (`ru-RU`, whose module is loaded on demand) or a locale object; en-US by default. */
@@ -29,52 +28,37 @@ function fileNameOf<T extends OpenedXlsx>(book: T, data: WorkbookFileData): T {
   return name ? { ...book, file: { name } } : book
 }
 
-type OpenOptions = ReadXlsxOptions & { keep?: boolean; print?: boolean }
+type OpenOptions = ReadXlsxOptions & { keep?: boolean }
 
-/** Opens an XLSX workbook, optionally retaining its print settings or keeping the original package for saveXlsx. */
-export function openXlsx(data: WorkbookFileData, opts: OpenOptions & { print: true }): Promise<OpenedXlsxWithPrint>
-export function openXlsx(data: WorkbookFileData, opts?: OpenOptions): Promise<OpenedXlsx>
+/** Opens XLSX or XLSM, optionally keeping the original package for saveXlsx. */
 export async function openXlsx(data: WorkbookFileData, opts: OpenOptions = {}): Promise<OpenedXlsx> {
   const [bytes, read] = await Promise.all([bytesOf(data), readOptions(opts), loadTableStyles()])
-  if (opts.print) {
-    const result = opts.keep
-      ? await (await import('xlcalc/xlsx/print/keep')).openKeptWithPrint(bytes, read)
-      : await (await import('xlcalc/xlsx/print')).readXlsxWithPrint(bytes, read)
-    return fileNameOf(result, data)
-  }
   const result = opts.keep
     ? await (await import('xlcalc/xlsx/keep')).openKept(bytes, read)
     : await (await import('xlcalc/xlsx')).readXlsx(bytes, read)
   return fileNameOf(result, data)
 }
 
-/** Imports an XLSB workbook for display and editing. Save the resulting workbook with saveXlsx. */
+/** Imports an XLSB file into the workbook model. */
 export async function openXlsb(data: WorkbookFileData, opts: ReadXlsxOptions = {}): Promise<OpenedXlsx> {
   const [bytes, read, { readXlsb }] = await Promise.all([bytesOf(data), readOptions(opts), import('xlcalc/xlsb'), loadTableStyles()])
   return fileNameOf(await readXlsb(bytes, read), data)
 }
 
-type XlsOptions = ReadXlsxOptions & { print?: boolean }
-
-/** Imports an XLS workbook (Excel 97–2003, Excel 5 and 95, BIFF2 to BIFF4 worksheets), optionally with its print settings. Save it with saveXlsx. */
-export function openXls(data: WorkbookFileData, opts: XlsOptions & { print: true }): Promise<OpenedXlsxWithPrint>
-export function openXls(data: WorkbookFileData, opts?: XlsOptions): Promise<OpenedXlsx>
-export async function openXls(data: WorkbookFileData, opts: XlsOptions = {}): Promise<OpenedXlsx> {
-  const [bytes, read] = await Promise.all([bytesOf(data), readOptions(opts), loadTableStyles()])
-  const result = opts.print
-    ? await (await import('xlcalc/xls/print')).readXlsWithPrint(bytes, read)
-    : await (await import('xlcalc/xls')).readXls(bytes, read)
-  return fileNameOf(result, data)
+/** Imports an XLS workbook (Excel 97–2003, Excel 5 and 95, BIFF2 to BIFF4 worksheets). */
+export async function openXls(data: WorkbookFileData, opts: ReadXlsxOptions = {}): Promise<OpenedXlsx> {
+  const [bytes, read, { readXls }] = await Promise.all([bytesOf(data), readOptions(opts), import('xlcalc/xls'), loadTableStyles()])
+  return fileNameOf(await readXls(bytes, read), data)
 }
 
-type SaveOptions = XlsxIssuesOptions & { print?: readonly SheetPrint[] } & (
+type SaveOptions = XlsxIssuesOptions & (
   | { mode?: 'formulas' | 'values'; over?: undefined; writeValues?: undefined; limits?: undefined; prefixes?: undefined }
   | { over: WorkbookFileData; mode?: undefined } & Pick<WriteKeptOptions, 'writeValues' | 'limits' | 'prefixes'>
 )
 
 /**
  * Writes the workbook and its current values. With `over` it preserves the parts of the original XLSX that the workbook
- * does not hold. With `print` it writes the specified worksheets' print settings as well.
+ * does not hold. The workbook supplies its saved print settings.
  */
 export async function saveXlsx(source: LocalSource, opts: SaveOptions = {}): Promise<XlsxWritten> {
   await source.calculate()
@@ -85,11 +69,9 @@ export async function saveXlsx(source: LocalSource, opts: SaveOptions = {}): Pro
     if (opts.writeValues !== undefined) kept.writeValues = opts.writeValues
     if (opts.limits !== undefined) kept.limits = opts.limits
     if (opts.prefixes !== undefined) kept.prefixes = opts.prefixes
-    if (opts.print) return (await import('xlcalc/xlsx/print/keep')).writeKeptWithPrint(original, snapshot, opts.print, kept)
     return (await import('xlcalc/xlsx/keep')).writeKept(original, snapshot, kept)
   }
   const fresh = { ...write, ...(opts.mode ? { mode: opts.mode } : {}) }
-  if (opts.print) return (await import('xlcalc/xlsx/print')).writeXlsxWithPrint(snapshot, opts.print, fresh)
   return (await import('xlcalc/xlsx')).writeXlsx(snapshot, fresh)
 }
 

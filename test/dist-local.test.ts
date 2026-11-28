@@ -37,7 +37,7 @@ describe('dist/local.js', () => {
   it('keeps optional xlcalc functions in dynamic imports of the local entry', () => {
     const local = readFileSync(join(out, 'local.js'), 'utf8')
     const lazy = [
-      'xlcalc/worker', 'xlcalc/xlsx', 'xlcalc/xlsx/keep', 'xlcalc/xlsb', 'xlcalc/xls', 'xlcalc/xls/print', 'xlcalc/xlsx/print', 'xlcalc/xlsx/print/keep',
+      'xlcalc/worker', 'xlcalc/xlsx', 'xlcalc/xlsx/keep', 'xlcalc/xlsb', 'xlcalc/xls', 'xlcalc/xlsx/print',
       'xlcalc/xlsx/charts', 'xlcalc/csv', 'xlcalc/locales/ru-RU', 'xlcalc/function-text', 'xlcalc/function-text/ru-RU',
       'xlcalc/regex', 'xlcalc/pivot', 'xlcalc/table-styles',
     ]
