@@ -11,7 +11,7 @@ import type { SpaLang } from '../spa-texts'
 import { HEADINGS, paintRegions, points, type PageRegion } from './cells'
 import { paintObjects, type PageObject, type PrintImages } from './objects'
 
-export type PrintDocument = FilePrintData & { original: File }
+export type PrintDocument = FilePrintData & { original?: File }
 export type PrintScope = 'active' | 'workbook'
 
 export interface PreviewPage {

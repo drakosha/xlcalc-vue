@@ -15,7 +15,8 @@ import SpaLosses from './SpaLosses.vue'
 import { download, emptyBook, timed } from './spa-book'
 import { IconNew, IconOpen, IconPrint, IconSave, IconSettings } from './spa-icons'
 import { bookLocaleOf, firstShownSheet, localeOfLang, lossesOf, type LossKind } from './spa-open'
-import { readInThread, writeInThread, type FilePrintData } from './spa-files'
+import { readInThread, writeInThread } from './spa-files'
+import type { PrintDocument } from './print/job'
 import { BOOK_LOCALES, pickLang, TEXTS, type BookLocale, type SpaLang } from './spa-texts'
 
 const PrintPreview = defineAsyncComponent(() => import('./print/PrintPreview.vue'))
@@ -32,7 +33,7 @@ interface Opened {
   lost: LossKind[]
   focus: { ref: string } | null
   file?: BookFile
-  printDocument?: FilePrintData & { original: File }
+  printDocument?: PrintDocument
 }
 const book = shallowRef<Opened | null>(null)
 const name = ref('')
@@ -136,10 +137,11 @@ async function openFile(file: File): Promise<void> {
     const read = await readInThread(file, localeOfLang(lang.value))
     lastRead.value = performance.now() - since
     const locale = bookLocaleOf(read.book.locale, lang.value)
-    const printDocument = read.printData && { ...read.printData, original: file }
+    const original = /\.xls[xm]$/i.test(file.name) ? file : undefined
+    const printDocument = read.printData && { ...read.printData, original }
     const issues = printDocument ? read.issues.filter((issue) => issue.code !== 'print'
       && !(issue.code === 'name' && /^_xlnm\.print_(area|titles)$/i.test(issue.name ?? ''))) : read.issues
-    start({ ...read.book, locale }, file.name.replace(/\.xls[bx]?$/i, ''), {
+    start({ ...read.book, locale }, file.name.replace(/\.xls[bxm]?$/i, ''), {
       lost: lossesOf(issues), since, sheet: firstShownSheet(read.book), cached: read.cached, file: read.file, printDocument,
     })
   } catch (e) {
@@ -257,7 +259,7 @@ onBeforeUnmount(() => void book.value?.source.close())
         <IconOpen />
         <span class="spa-label">{{ t.open }}</span>
       </button>
-      <input ref="picker" class="spa-file" type="file" accept=".xlsx,.xlsb,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" data-spa-file @change="onPick" />
+      <input ref="picker" class="spa-file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" tabindex="-1" data-spa-file @change="onPick" />
       <button type="button" class="spa-btn" data-spa="save" :title="t.saveAs" :aria-label="t.saveAs" :disabled="!book || saving" @click="saveAs">
         <IconSave />
         <span class="spa-label">{{ t.saveAs }}</span>
