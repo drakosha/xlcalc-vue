@@ -1,6 +1,6 @@
 # In-browser calculation: `@xlcalc/vue/local`
 
-`localSource(book)` is a `SheetSource` over an xlcalc `BookInput`. It requires `xlcalc` 0.91.0 or later, an optional peer dependency of the package that the host installs: the package is built over 0.91.0 and calls what it and the versions before it added (reading xls files, calculation options, Go To Special, Create from Selection, Paste Special's operations, sheet protection, the AutoFilter and the range it acts on, the sheet's view, Workbook Statistics, CSV files, the codes of the built-in formats as Excel writes them (en-US money formats with the dollar quoted, ru-RU dates and fractions), which the Number Format box names by their category). The workbook is calculated in a Web Worker (`xlcalc/worker`), or on the page's main thread with `calc: 'inline'`. The workbook's locale module is loaded into the host's `xlcalc` when the source opens (ru-RU from `xlcalc/locales/ru-RU`); for a locale xlcalc has no module for, opening fails with the library's message. The source's `locale` is the workbook's, which the sheet, the toolbar and Format Cells take without a `locale` prop; the main entry point loads the same locale into its own engine-free copy of xlcalc ([api.md](api.md#locales)).
+`localSource(book)` is a `SheetSource` over an xlcalc `BookInput`. It requires `xlcalc` 0.92.0 or later, an optional peer dependency of the package that the host installs: the package is built over 0.92.0 and calls what it and the versions before it added (reading xls files and XLSB print settings, calculation options, Go To Special, Create from Selection, Paste Special's operations, sheet protection, the AutoFilter and the range it acts on, the sheet's view, Workbook Statistics, CSV files, the codes of the built-in formats as Excel writes them (en-US money formats with the dollar quoted, ru-RU dates and fractions), which the Number Format box names by their category). The workbook is calculated in a Web Worker (`xlcalc/worker`), or on the page's main thread with `calc: 'inline'`. The workbook's locale module is loaded into the host's `xlcalc` when the source opens (ru-RU from `xlcalc/locales/ru-RU`); for a locale xlcalc has no module for, opening fails with the library's message. The source's `locale` is the workbook's, which the sheet, the toolbar and Format Cells take without a `locale` prop; the main entry point loads the same locale into its own engine-free copy of xlcalc ([api.md](api.md#locales)).
 
 ## What the source does
 
@@ -143,11 +143,11 @@ A formula over a function the engine cannot calculate keeps the value its file s
 
 ### XLSB and XLS workbooks
 
-Use `openXlsb(file, { locale, limits })` for Excel binary workbooks and `openXls(file, { locale, limits })` for `.xls` files: Excel 97–2003, Excel 5 and 95 workbooks and BIFF2 to BIFF4 worksheets (xlcalc's `readXls`, 0.91.0). Create a local source with the returned `book` and pass `cached` and `file` to its session. The source edits the imported workbook normally, and `saveXlsx` exports it as XLSX. `openXls` with `print: true` also reads the print settings, print issues and row defaults, as `openXlsx` does.
+Use `openXlsb(file, { locale, limits })` for Excel binary workbooks and `openXls(file, { locale, limits })` for `.xls` files: Excel 97–2003, Excel 5 and 95 workbooks and BIFF2 to BIFF4 worksheets. Use `openXlsx` for XLSM. Create a local source with the returned `book` and pass `cached` and `file` to its session. The source edits the imported workbook normally, and `saveXlsx` exports it as XLSX.
 
 ### Print settings and drawings
 
-Pass `print: true` to `openXlsx` to read each worksheet's print settings, defaults and print issues. Pass the settings to `saveXlsx` to write them. With `keep: true` on open and `over` on save, xlcalc also preserves the original drawings and printer parts. For a kept file, a sheet entry containing only its name clears its print settings.
+Pass `print: true` to `openXlsx`, `openXlsb` or `openXls` to read each worksheet's print settings, defaults and print issues. Pass the settings to `saveXlsx` to write them. For an XLSX, pass `keep: true` on open and `over` on save to preserve its original drawings and printer parts. For a kept file, a sheet entry containing only its name clears its print settings.
 
 ```ts
 const opened = await openXlsx(file, { keep: true, print: true })

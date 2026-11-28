@@ -48,18 +48,23 @@ export async function openXlsx(data: WorkbookFileData, opts: OpenOptions = {}): 
   return fileNameOf(result, data)
 }
 
-/** Imports an XLSB workbook for display and editing. Save the resulting workbook with saveXlsx. */
-export async function openXlsb(data: WorkbookFileData, opts: ReadXlsxOptions = {}): Promise<OpenedXlsx> {
-  const [bytes, read, { readXlsb }] = await Promise.all([bytesOf(data), readOptions(opts), import('xlcalc/xlsb'), loadTableStyles()])
-  return fileNameOf(await readXlsb(bytes, read), data)
+type BinaryOpenOptions = ReadXlsxOptions & { print?: boolean }
+
+/** Imports an XLSB workbook, optionally with its print settings. Save the resulting workbook with saveXlsx. */
+export function openXlsb(data: WorkbookFileData, opts: BinaryOpenOptions & { print: true }): Promise<OpenedXlsxWithPrint>
+export function openXlsb(data: WorkbookFileData, opts?: BinaryOpenOptions): Promise<OpenedXlsx>
+export async function openXlsb(data: WorkbookFileData, opts: BinaryOpenOptions = {}): Promise<OpenedXlsx> {
+  const [bytes, read] = await Promise.all([bytesOf(data), readOptions(opts), loadTableStyles()])
+  const result = opts.print
+    ? await (await import('xlcalc/xlsb/print')).readXlsbWithPrint(bytes, read)
+    : await (await import('xlcalc/xlsb')).readXlsb(bytes, read)
+  return fileNameOf(result, data)
 }
 
-type XlsOptions = ReadXlsxOptions & { print?: boolean }
-
 /** Imports an XLS workbook (Excel 97–2003, Excel 5 and 95, BIFF2 to BIFF4 worksheets), optionally with its print settings. Save it with saveXlsx. */
-export function openXls(data: WorkbookFileData, opts: XlsOptions & { print: true }): Promise<OpenedXlsxWithPrint>
-export function openXls(data: WorkbookFileData, opts?: XlsOptions): Promise<OpenedXlsx>
-export async function openXls(data: WorkbookFileData, opts: XlsOptions = {}): Promise<OpenedXlsx> {
+export function openXls(data: WorkbookFileData, opts: BinaryOpenOptions & { print: true }): Promise<OpenedXlsxWithPrint>
+export function openXls(data: WorkbookFileData, opts?: BinaryOpenOptions): Promise<OpenedXlsx>
+export async function openXls(data: WorkbookFileData, opts: BinaryOpenOptions = {}): Promise<OpenedXlsx> {
   const [bytes, read] = await Promise.all([bytesOf(data), readOptions(opts), loadTableStyles()])
   const result = opts.print
     ? await (await import('xlcalc/xls/print')).readXlsWithPrint(bytes, read)

@@ -7,7 +7,7 @@ Everything the package exports, with signatures. How the sheet uses each part, k
 | Import | Exports | Runtime dependencies |
 | --- | --- | --- |
 | `@xlcalc/vue` | `SheetView`, `SheetToolbar`, `FormatDialog`, `PivotFieldsPane`, `memorySource`, `enMessages`, `ruMessages`, `TOOLBAR_GROUPS` and the types below | `vue` |
-| `@xlcalc/vue/local` | `localSource`, `openXlsx`, `openXlsb`, `openXls`, `saveXlsx`, `groupIssues`, `openCsv`, `saveCsv` and the print, drawing and chart readers below | `vue`, `xlcalc` 0.91.0 or later (optional peer) |
+| `@xlcalc/vue/local` | `localSource`, `openXlsx`, `openXlsb`, `openXls`, `saveXlsx`, `groupIssues`, `openCsv`, `saveCsv` and the print, drawing and chart readers below | `vue`, `xlcalc` 0.92.0 or later (optional peer) |
 | `@xlcalc/vue/remote` | `remoteSource` | none |
 | `@xlcalc/vue/server` | `serveSource` | none (a server with standard `Request` and `Response`) |
 | `@xlcalc/vue/style.css` | Styles of the sheet, the toolbar, the PivotTable Fields pane and the dialog | |
@@ -648,8 +648,8 @@ await source.close() // when the sheet is removed, as in onUnmounted
 
 | Function | Returns | Meaning |
 | --- | --- | --- |
-| `openXlsx(data, opts?)` | `Promise<OpenedXlsx>` | Reads a workbook and its cached formula values. Accepts `locale`, `limits` and `keep`. Pass `print: true` for `OpenedXlsxWithPrint`, including `print`, `printIssues` and `sheetDefaults`. |
-| `openXlsb(data, opts?)` | `Promise<OpenedXlsx>` | Imports a binary Excel workbook with `locale` and `limits`. Save the resulting workbook as XLSX. |
+| `openXlsx(data, opts?)` | `Promise<OpenedXlsx>` | Reads XLSX or XLSM and its cached formula values. Accepts `locale`, `limits` and `keep`. Pass `print: true` for `OpenedXlsxWithPrint`, including `print`, `printIssues` and `sheetDefaults`. |
+| `openXlsb(data, opts?)` | `Promise<OpenedXlsx>` | Imports a binary Excel workbook with `locale` and `limits`. Pass `print: true` for `OpenedXlsxWithPrint`. Save the resulting workbook as XLSX. |
 | `openXls(data, opts?)` | `Promise<OpenedXlsx>` | Imports an Excel 97–2003, Excel 5 or 95 workbook, or a BIFF2 to BIFF4 worksheet, with `locale` and `limits` (xlcalc 0.91.0). Pass `print: true` for `OpenedXlsxWithPrint`. Save the resulting workbook as XLSX. |
 | `saveXlsx(source, opts?)` | `Promise<XlsxWritten>` | Calculates and writes the workbook. Use `mode: 'values'` to export values, or `over` with the original XLSX to preserve its unmodeled parts. `print` writes the supplied sheet settings. When saving over an original, `writeValues`, `limits` and `prefixes` are forwarded to xlcalc. |
 | `layoutWorkbookPrint(source, print?, opts?)` | `Promise<PrintWorkbookLayout>` | Lays out visible worksheets, including print areas, repeated titles and end notes, from the current workbook and `WorkbookPrintOptions`. |
