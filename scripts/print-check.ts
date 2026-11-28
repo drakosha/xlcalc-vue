@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import type { BookInput } from 'xlcalc'
-import { readXlsxWithPrint, writeXlsxWithPrint, type SheetPrint } from 'xlcalc/xlsx/print'
+import { readXlsx, writeXlsx } from 'xlcalc/xlsx'
+import type { SheetPrint } from 'xlcalc/xlsx/print'
 import { unzipText, zipText } from '../test/zip.ts'
 
 const config = resolve('vite.example.config.ts')
@@ -27,7 +28,13 @@ const settings: SheetPrint[] = [
   { sheet: 'Report', areas: ['A1:B4'], repeatRows: { first: 1, last: 1 }, rowBreaks: [{ before: 4, manual: true }], setup: { paperSize: 1 }, headerFooter: { oddFooter: '&CPage &P of &N' } },
   { sheet: 'Summary', setup: { paperSize: 1, orientation: 'landscape', cellComments: 'atEnd' } },
 ]
-const written = await writeXlsxWithPrint({ book: fixture }, settings)
+const sheets = fixture.sheets.map((sheet) => {
+  const entry = settings.find((candidate) => candidate.sheet === sheet.name)
+  if (!entry) return sheet
+  const { sheet: _, ...print } = entry
+  return { ...sheet, print }
+})
+const written = await writeXlsx({ book: { ...fixture, sheets } })
 // Attach a synthetic picture to the final visible column of the first page.
 const parts = unzipText(written.data)
 const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -85,8 +92,8 @@ try {
   await page.keyboard.press('Escape')
   await pages.first().waitFor({ state: 'detached' })
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-spa="save"]').click()])
-  const reopened = await readXlsxWithPrint(new Uint8Array(await readFile(await download.path())))
-  assert.deepEqual(reopened.print, settings)
+  const reopened = await readXlsx(new Uint8Array(await readFile(await download.path())))
+  assert.deepEqual(reopened.book.sheets.flatMap((sheet) => sheet.print ? [{ sheet: sheet.name, ...sheet.print }] : []), settings)
   assert.deepEqual(errors, [])
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })

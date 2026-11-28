@@ -6,12 +6,12 @@ import {
   type PrintWorkbookSheet, type XlsxDrawings,
 } from 'xlcalc/xlsx/print'
 import { fontCss, decorationCss } from '../../src/core/cell-style'
-import type { FilePrintData } from '../spa-files'
+import type { PrintReadIssue } from 'xlcalc/xlsx/print'
 import type { SpaLang } from '../spa-texts'
 import { HEADINGS, paintRegions, points, type PageRegion } from './cells'
 import { paintObjects, type PageObject, type PrintImages } from './objects'
 
-export type PrintDocument = FilePrintData & { original?: File }
+export type PrintDocument = { original?: File; printIssues?: PrintReadIssue[] }
 export type PrintScope = 'active' | 'workbook'
 
 export interface PreviewPage {
@@ -45,15 +45,13 @@ function endLine(axis: PrintAxisGeometry, point: number): number {
 }
 
 function sheetJobs(
-  snapshot: BookSnapshot, sheets: BookSnapshot['book']['sheets'], lang: SpaLang, document?: PrintDocument, drawings?: XlsxDrawings,
+  snapshot: BookSnapshot, sheets: BookSnapshot['book']['sheets'], lang: SpaLang, drawings?: XlsxDrawings,
 ): PrintWorkbookSheet[] {
-  const formats = new Map(document?.print.map((entry) => [nameKey(entry.sheet), entry]))
-  const defaults = new Map(document?.sheetDefaults.map(({ sheet, ...rest }) => [nameKey(sheet), rest]))
   const fallback = printPaperSize({ paperSize: lang === 'ru' ? 9 : 1 })!
   const noteLabels = lang === 'ru' ? { address: 'Ячейка:', body: 'Примечание:' } : undefined
   return sheets.map((sheet) => {
-    const settings = { ...formats.get(nameKey(sheet.name)), sheet: sheet.name }
-    const geometry = printSheetGeometry(sheet, { ...defaults.get(nameKey(sheet.name)), font: snapshot.book.font })
+    const settings = { ...sheet.print, sheet: sheet.name }
+    const geometry = printSheetGeometry(sheet, { font: snapshot.book.font })
     const used = viewportOf(snapshot, sheet.name, 'A1').usedRange
     let bottom = used.rows
     let right = used.columns
@@ -99,11 +97,11 @@ export async function buildPrintPreview(
   const active = visible.find((sheet) => nameKey(sheet.name) === (activeSheet && nameKey(activeSheet))) ?? visible[0]
   const sheets = scope === 'workbook' ? visible : active ? [active] : []
   const { document, drawings, images } = resources
-  const jobs = sheetJobs(snapshot, sheets, lang, document, drawings)
+  const jobs = sheetJobs(snapshot, sheets, lang, drawings)
   const layout = layoutPrintWorkbook(jobs, { maxPages: MAX_PRINT_PAGES })
   const jobsByName = new Map(jobs.map((job, index) => [job.settings.sheet, { job, sheet: sheets[index]! }]))
   let skipped = !!resources.drawingError || !!drawings?.issues.some((issue) => jobsByName.has(issue.sheet))
-    || !!document?.printIssues.some((issue) => jobsByName.has(issue.sheet)) || !!layout.issues.length
+    || !!document?.printIssues?.some((issue) => jobsByName.has(issue.sheet)) || !!layout.issues.length
     || !!drawings?.drawings.some((drawing) => drawing.kind === 'chart' && jobsByName.has(drawing.sheet) && drawing.printable && !drawing.hidden)
 
   const now = new Date()

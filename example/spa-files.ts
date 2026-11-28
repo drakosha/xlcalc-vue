@@ -3,7 +3,7 @@
 // in slices, so that neither side blocks for an entire workbook at once.
 import type { BookFile, BookInput, BookSnapshot } from 'xlcalc'
 import type { XlsxCached, XlsxIssue } from 'xlcalc/xlsx'
-import type { XlsxPrintRead } from 'xlcalc/xlsx/print'
+import type { PrintReadIssue } from 'xlcalc/xlsx/print'
 
 /** Cells per message: a slice is processed in one task of a few milliseconds. */
 export const SLICE = 20_000
@@ -12,7 +12,6 @@ type Cells = Record<string, unknown>
 /** Which sheets a slice belongs to: the workbook's, the result's values, or the values stored in a file that was read. */
 export type Part = 'book' | 'result' | 'cached'
 
-export type FilePrintData = Pick<XlsxPrintRead, 'print' | 'sheetDefaults' | 'printIssues'>
 
 /** A file that was read: the workbook, its cached formula values and the reader's issues. */
 export interface FileRead {
@@ -20,7 +19,7 @@ export interface FileRead {
   cached: XlsxCached
   issues: XlsxIssue[]
   file?: BookFile
-  printData?: FilePrintData
+  printIssues?: PrintReadIssue[]
 }
 
 /** From the thread: a file read (the workbook without cells first), a file written, or why not. */
@@ -33,7 +32,7 @@ export type FromThread =
 /** To the thread: a file to read, or a snapshot to write (its sheets without cells first, the cells after, then `write`). */
 export type ToThread =
   | { kind: 'read'; file: File; locale: string }
-  | { kind: 'snapshot'; book: BookInput; values: { name: string; cells: Cells }[]; print?: FilePrintData['print'] }
+  | { kind: 'snapshot'; book: BookInput; values: { name: string; cells: Cells }[] }
   | { kind: 'cells'; part: Part; sheet: number; cells: Cells }
   | { kind: 'write' }
 
@@ -92,7 +91,7 @@ export function readInThread(file: File, locale: string): Promise<FileRead> {
   return job(
     (post) => post({ kind: 'read', file, locale }),
     (m, done) => {
-      if (m.kind === 'head') head = { book: m.book, cached: m.cached, issues: m.issues, file: m.file, printData: m.printData }
+      if (m.kind === 'head') head = { book: m.book, cached: m.cached, issues: m.issues, file: m.file, printIssues: m.printIssues }
       else if (m.kind === 'cells') take((m.part === 'cached' ? head!.cached.sheets : head!.book.sheets) as { cells: Cells }[], m)
       else if (m.kind === 'read') done(head!)
     },
@@ -100,11 +99,11 @@ export function readInThread(file: File, locale: string): Promise<FileRead> {
 }
 
 /** Writes a snapshot of a workbook and its values into an xlsx file in a thread; the slices go one turn of the page apart. */
-export function writeInThread(snapshot: BookSnapshot, print?: FilePrintData['print']): Promise<Uint8Array> {
+export function writeInThread(snapshot: BookSnapshot): Promise<Uint8Array> {
   const { book, result } = snapshot
   return job<Uint8Array>(
     async (post) => {
-      post({ kind: 'snapshot', book: { ...book, sheets: withoutCells(book.sheets) }, values: withoutCells(result.sheets), print })
+      post({ kind: 'snapshot', book: { ...book, sheets: withoutCells(book.sheets) }, values: withoutCells(result.sheets) })
       for (const [part, sheets] of [['book', book.sheets], ['result', result.sheets]] as const) {
         for (const s of slicesOf(sheets as { cells: Cells }[])) {
           post({ kind: 'cells', part, ...s })

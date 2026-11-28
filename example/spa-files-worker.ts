@@ -12,15 +12,14 @@ let snapshot: Extract<ToThread, { kind: 'snapshot' }> | null = null
 
 async function run(m: ToThread): Promise<void> {
   if (m.kind === 'read') {
-    const opts = { locale: m.locale, print: true as const }
+    const opts = { locale: m.locale }
     const opened = /\.xlsb$/i.test(m.file.name)
       ? await openXlsb(m.file, opts)
       : /\.xls$/i.test(m.file.name)
         ? await openXls(m.file, opts)
         : await openXlsx(m.file, opts)
-    const { book, cached, issues, file, print, printIssues, sheetDefaults } = opened
-    const printData = { print, printIssues, sheetDefaults }
-    post({ kind: 'head', book: { ...book, sheets: withoutCells(book.sheets) }, cached: { sheets: withoutCells(cached.sheets) }, issues, file, printData })
+    const { book, cached, issues, file, printIssues } = opened
+    post({ kind: 'head', book: { ...book, sheets: withoutCells(book.sheets) }, cached: { sheets: withoutCells(cached.sheets) }, issues, file, printIssues })
     for (const s of slicesOf(book.sheets)) post({ kind: 'cells', part: 'book', ...s })
     for (const s of slicesOf(cached.sheets)) post({ kind: 'cells', part: 'cached', ...s })
     post({ kind: 'read' })
@@ -30,11 +29,8 @@ async function run(m: ToThread): Promise<void> {
     // the writer parses the workbook in its locale, which this thread loads as the page did for the session
     if (snapshot!.book.locale) await loadLocale(snapshot!.book.locale)
     await loadTableStyles()
-    const { book, values, print } = snapshot!
-    const file = { book, result: { sheets: values as XlsxCached['sheets'] } }
-    const { data } = print?.length
-      ? await (await import('xlcalc/xlsx/print')).writeXlsxWithPrint(file, print)
-      : await writeXlsx(file)
+    const { book, values } = snapshot!
+    const { data } = await writeXlsx({ book, result: { sheets: values as XlsxCached['sheets'] } })
     post({ kind: 'written', data }, [data.buffer])
   }
 }

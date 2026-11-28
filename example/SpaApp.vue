@@ -6,7 +6,6 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watchEffect } from 'vue'
 import type { BookFile, BookInput } from 'xlcalc'
 import { quoteSheetIfNeeded } from 'xlcalc/text'
-import { nameKey } from 'xlcalc/a1'
 import type { XlsxCached } from 'xlcalc/xlsx'
 import { SheetToolbar, SheetView, enMessages, ruMessages, type SheetViewApi, type SheetViewState } from '../src'
 import { localSource, type LocalSource } from '../src/local'
@@ -138,11 +137,9 @@ async function openFile(file: File): Promise<void> {
     lastRead.value = performance.now() - since
     const locale = bookLocaleOf(read.book.locale, lang.value)
     const original = /\.xls[xm]$/i.test(file.name) ? file : undefined
-    const printDocument = read.printData && { ...read.printData, original }
-    const issues = printDocument ? read.issues.filter((issue) => issue.code !== 'print'
-      && !(issue.code === 'name' && /^_xlnm\.print_(area|titles)$/i.test(issue.name ?? ''))) : read.issues
+    const printDocument = { printIssues: read.printIssues, original }
     start({ ...read.book, locale }, file.name.replace(/\.xls[bxm]?$/i, ''), {
-      lost: lossesOf(issues), since, sheet: firstShownSheet(read.book), cached: read.cached, file: read.file, printDocument,
+      lost: lossesOf(read.issues), since, sheet: firstShownSheet(read.book), cached: read.cached, file: read.file, printDocument,
     })
   } catch (e) {
     say(t.value.openFailed(errorText(e)))
@@ -183,9 +180,7 @@ async function saveAs(): Promise<void> {
     const snapshot = await b.source.snapshot()
     // Excel saves the sheet on screen as the active one, and opens the file on it
     const sheet = state.value?.sheet
-    const names = new Set(snapshot.book.sheets.map((entry) => nameKey(entry.name)))
-    const print = b.printDocument?.print.filter((entry) => names.has(nameKey(entry.sheet)))
-    const data = await writeInThread(sheet ? { ...snapshot, book: { ...snapshot.book, activeSheet: sheet } } : snapshot, print)
+    const data = await writeInThread(sheet ? { ...snapshot, book: { ...snapshot.book, activeSheet: sheet } } : snapshot)
     download(data, `${name.value.trim().replace(/\.xlsx$/i, '') || t.value.defaultName(created)}.xlsx`)
     lastSave.value = performance.now() - since
   } catch (e) {
