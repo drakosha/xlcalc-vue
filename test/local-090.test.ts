@@ -61,15 +61,17 @@ describe('xlcalc 0.90', () => {
   })
 
   it('keeps print settings across opening, pagination and saving over the original', async () => {
-    const s = source(book())
-    const print = [{ sheet: 'S', areas: ['A1:B3'], setup: { paperSize: 9 } }]
-    const original = await saveXlsx(s, { print })
-    const opened = await openXlsx(original.data, { print: true, keep: true })
-    expect(opened.print).toMatchObject(print)
+    const input = book()
+    const print = { areas: ['A1:B3'], setup: { paperSize: 9 } }
+    input.sheets[0]!.print = print
+    const original = await saveXlsx(source(input))
+    const opened = await openXlsx(original.data, { keep: true })
+    expect(opened.book.sheets[0]?.print).toMatchObject(print)
     const loaded = source(opened.book, { session: { cached: opened.cached } })
-    const layout = await layoutWorkbookPrint(loaded, opened.print)
+    const layout = await layoutWorkbookPrint(loaded)
     expect(layout.pages[0]).toMatchObject({ sheet: 'S', regions: [{ range: 'A1:B3' }] })
-    const saved = await saveXlsx(loaded, { over: original.data, print: [{ sheet: 'S', areas: ['A1:A2'] }] })
-    expect((await openXlsx(saved.data, { print: true })).print).toMatchObject([{ sheet: 'S', areas: ['A1:A2'] }])
+    opened.book.sheets[0]!.print = { areas: ['A1:A2'] }
+    const saved = await saveXlsx(source(opened.book), { over: original.data })
+    expect((await openXlsx(saved.data)).book.sheets[0]?.print).toMatchObject({ areas: ['A1:A2'] })
   })
 })

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Built over xlcalc 0.92.0. Breaking for local hosts, the optional `xlcalc` peer minimum is now 0.92.0.
-- `openXlsb` with `print: true` reads saved print settings. The SPA example uses them for preview and XLSX export. Both examples can open XLSM.
+- The file helpers use the worksheet model for print settings. The `print` options and the separate print result type are removed. Both examples can open XLSM, and the SPA preview and export use the saved settings.
 
 ## 0.54.0 (2026-11-28)
 

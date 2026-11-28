@@ -76,8 +76,8 @@ describe('xlsx reading and writing', () => {
     const kept = unzipText((await saveXlsx(s, { over: file })).data)['xl/worksheets/sheet1.xml']!
     expect(kept).toContain('<brk id="5"')
     expect(kept).toMatch(/<c r="A1"[^>]*><v>5<\/v>/)
-    // Anew, the workbook's own parts only
-    expect(unzipText((await saveXlsx(s)).data)['xl/worksheets/sheet1.xml']).not.toContain('<brk')
+    // A fresh workbook also writes the page break from its worksheet settings.
+    expect(unzipText((await saveXlsx(s)).data)['xl/worksheets/sheet1.xml']).toContain('<brk id="5"')
   })
 
   it('writes the workbook and reads it back with the same values, styles, notes and frozen panes', async () => {

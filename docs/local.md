@@ -147,16 +147,16 @@ Use `openXlsb(file, { locale, limits })` for Excel binary workbooks and `openXls
 
 ### Print settings and drawings
 
-Pass `print: true` to `openXlsx`, `openXlsb` or `openXls` to read each worksheet's print settings, defaults and print issues. Pass the settings to `saveXlsx` to write them. For an XLSX, pass `keep: true` on open and `over` on save to preserve its original drawings and printer parts. For a kept file, a sheet entry containing only its name clears its print settings.
+The readers place saved settings in `opened.book.sheets[i].print`. A session can replace them with a layout edit and `saveXlsx` includes them from the snapshot. Use `keep: true` and then `over` to save edits over an original XLSX package.
 
 ```ts
-const opened = await openXlsx(file, { keep: true, print: true })
+const opened = await openXlsx(file, { keep: true })
 const source = localSource(opened.book, { session: { cached: opened.cached, file: opened.file } })
-const job = await layoutWorkbookPrint(source, opened.print, { sheetDefaults: opened.sheetDefaults })
-const saved = await saveXlsx(source, { over: file, print: opened.print })
+const job = await layoutWorkbookPrint(source)
+const saved = await saveXlsx(source, { over: file })
 ```
 
-A host can use the print job's regions, header and footer bands and note lines to render pages. `WorkbookPrintOptions` accepts the selected `sheets`, `fromPage` and `toPage`, `sheetDefaults`, a `fallbackPaper` (US Letter by default), and a `target(settings, paper)` callback for the printer's geometry. `openXlsxDrawings` supplies the frames and the embedded-image loader. xlcalc's `printDrawingBounds` and `projectPrintDrawings` position them in sheet and paper coordinates.
+A host can use the print job's regions, header and footer bands and note lines to render pages. `WorkbookPrintOptions` accepts the selected `sheets`, `fromPage` and `toPage`, a `fallbackPaper` (US Letter by default), and a `target(settings, paper)` callback for the printer's geometry. `openXlsxDrawings` supplies the frames and the embedded-image loader. xlcalc's `printDrawingBounds` and `projectPrintDrawings` position them in sheet and paper coordinates.
 
 `openXlsxCharts` reads the chart model and cached points from a file. A host can join a chart to its drawing by `frame.id` and pass it to `source.chartData(chart)` to refresh ranges after edits. A custom resolver can supply points for named ranges or other indirect references. The host renders the chart from that model.
 

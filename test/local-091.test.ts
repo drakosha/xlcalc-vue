@@ -41,10 +41,9 @@ describe('xlcalc 0.91', () => {
     expect(reopened.book.sheets[0]?.cells).toMatchObject({ A1: { value: 5 }, A2: { formula: 'A1*2' } })
   })
 
-  it('reads the print settings and row defaults of an xls file', async () => {
-    const opened = await openXls(biff2Sheet(), { print: true })
-    expect(opened.print).toMatchObject([{ sheet: 'Sheet1', options: { gridLines: true }, margins: { left: 1.5 } }])
-    expect(opened.sheetDefaults).toEqual([{ sheet: 'Sheet1', defaultRowHeight: 15 }])
+  it('reads the print settings of an xls file', async () => {
+    const opened = await openXls(biff2Sheet())
+    expect(opened.book.sheets[0]?.print).toMatchObject({ options: { gridLines: true }, margins: { left: 1.5 } })
     expect(opened.book.sheets[0]?.cells).toMatchObject({ A2: { formula: 'A1*2' } })
   })
 
